@@ -169,6 +169,50 @@ class EndPhaseRoundsTest {
         assertThat(String.valueOf(room.getEventLog())).contains("se activa el efecto diferido");
     }
 
+    @Test
+    void aDelayedEffectOpensItsOwnChainWhicheverGoesFirst() {
+        // Designer, 2026-11-29: the player chooses between the delayed and the regular effects, but they are not combined
+        for (String first : List.of("fog", "seg")) {
+            setUp();
+            CardSlot fogler = onField(host, card("fog", "Fogler", 1, 1, "G"));
+            fogler.setTapped(true);
+            CardSlot segador = onField(host, card("seg", "Segador De Almas", 1, 1, "P"));
+            room.getUsedThisTurn().add(StepHelpers.DELAYED + "host|seg|segador-de-almas:final-del-turno|seg");
+            assertThat(act("host", "ENTER_END_PHASE").getError()).isNull();
+            boolean[] offeredBoth = {false};
+            play(p -> {
+                if (PromptPurpose.ORDER.id().equals(p.getPurpose()) && p.getValidIds().containsAll(List.of("fog", "seg"))) {
+                    offeredBoth[0] = true;
+                    return List.of(first);
+                }
+                return first(p);
+            });
+            assertThat(offeredBoth[0]).as(first).isTrue();
+            // Each one was link 1 of its own chain
+            List<Object> links = room.getTimeline().stream().filter(e -> GameEvent.EFFECT_ACTIVATED.equals(e.getType()))
+                    .map(e -> e.getData().get("link")).toList();
+            assertThat(links).as(first).containsExactly(1, 1);
+            assertThat(activated().get(0)).as(first).isEqualTo(first.equals("fog") ? "Fogler" : "Segador De Almas");
+            assertThat(fogler.isTapped()).isFalse();
+            assertThat(host.getTributeZone()).contains(segador);
+            assertThat(room.getCurrentTurnUserId()).isEqualTo("guest");
+        }
+    }
+
+    @Test
+    void aMandatoryDelayedEffectResolvesEvenWhenEveryOptionalOneIsDeclined() {
+        onField(host, card("gm", "Guardia Del Muro", 2, 2, "W"));
+        onField(host, card("ally", "Aliado", 1, 1, "W"), BACK);
+        CardSlot segador = onField(host, card("seg", "Segador De Almas", 1, 1, "P"));
+        room.getUsedThisTurn().add(StepHelpers.DELAYED + "host|seg|segador-de-almas:final-del-turno|seg");
+        assertThat(act("host", "ENTER_END_PHASE").getError()).isNull();
+        play(p -> PromptPurpose.OPTIONAL.id().equals(p.getPurpose()) ? List.of() : first(p));
+        // The phase does not end with a mandatory delayed effect pending
+        assertThat(activated()).containsExactly("Segador De Almas");
+        assertThat(host.getTributeZone()).contains(segador);
+        assertThat(room.getCurrentTurnUserId()).isEqualTo("guest");
+    }
+
     // ------------------------------------------------------------------ helpers
 
     /** Answers every prompt with `chooser` (the move up and the priority are always passed). */

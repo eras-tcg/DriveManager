@@ -69,7 +69,7 @@ object Chain {
                 if (!Resolution.run(room, top, script(top).cost!![top.costIndex])) top.costIndex = top.costIndex + 1
             } else if (chain.isEmpty() && !room.pendingEvents.isEmpty()) {
                 queueTriggers(room)
-            } else if (!resolving && !room.triggerQueue.isEmpty()) {
+            } else if (!resolving && !room.triggerQueue.isEmpty() && canJoinNow(room)) {
                 activateNext(room)
             } else if (!chain.isEmpty()) {
                 if (offerPriority(room)) return
@@ -355,7 +355,10 @@ object Chain {
         return (if (mandatory) 0 else 2) + (if (mine) 0 else 1)
     }
 
-    /** The effects at the head of the trigger queue with the same [rank] as the first one (one group of rule 11.7.0.5), in order. */
+    /**
+     * The effects at the head of the trigger queue with the same [rank] as the first one (one group of rule 11.7.0.5), in
+     * order; with a chain already open, only those that may join it ([joinable]).
+     */
     @JvmStatic
     fun headGroup(room: GameRoom): MutableList<PendingEffect> {
         val queue = room.triggerQueue
@@ -363,9 +366,34 @@ object Chain {
         val group: MutableList<PendingEffect> = ArrayList()
         for (e in queue) {
             if (rank(e, room.currentTurnUserId) != head) break
-            group.add(e)
+            if (joinable(room, e)) group.add(e)
         }
         return group
+    }
+
+    /**
+     * Designer, 2026-11-29: a delayed effect (the rest of an earlier one, "al final del turno: …") opens its own chain. It is
+     * not chained in response to a link, and nothing triggered is chained to it. The player still chooses among the delayed
+     * and the other effects of a group which goes first.
+     */
+    @JvmStatic
+    fun joinable(room: GameRoom, e: PendingEffect): Boolean {
+        return room.chain.isEmpty() || (!e.delayed && room.chain.none { it.delayed })
+    }
+
+    /**
+     * Some effect of the group at the head of the trigger queue may be chained now; else the chain open resolves first and
+     * the rest form the next one (the groups keep their order, rule 11.7.0.5). The ones that may join go to the head.
+     */
+    @JvmStatic
+    fun canJoinNow(room: GameRoom): Boolean {
+        if (room.chain.isEmpty()) return true
+        val group = headGroup(room)
+        if (group.isEmpty()) return false
+        val queue = room.triggerQueue
+        queue.removeAll(group)
+        queue.addAll(0, group)
+        return true
     }
 
     /** Mandatory effects go straight into the chain; optional ones ask their controller first. */
