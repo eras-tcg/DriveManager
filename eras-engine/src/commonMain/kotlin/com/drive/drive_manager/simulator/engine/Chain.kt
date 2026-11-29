@@ -29,6 +29,7 @@ import com.drive.drive_manager.simulator.engine.Resolution.utilityToDiscard
 import com.drive.drive_manager.simulator.engine.StepHelpers.pick
 import com.drive.drive_manager.simulator.engine.StepHelpers.prompt
 import com.drive.drive_manager.simulator.engine.Summons.completeAscension
+import com.drive.drive_manager.simulator.platform.Platform
 import com.drive.drive_manager.simulator.room.CardSlot
 import com.drive.drive_manager.simulator.room.GameRoom
 import com.drive.drive_manager.simulator.room.PlayerState
@@ -242,9 +243,6 @@ object Chain {
     fun addIfTriggers(room: GameRoom, result: MutableList<PendingEffect>, script: EffectScript, event: GameEvent,
                       source: CardSlot, controllerId: String?) {
         if (EffectEngine.cannotActivate(source)) return
-        // A later round of the end phase: an effect already chained in this end phase does not trigger again (TurnRules.endPhaseOver)
-        if (GameEvent.TURN_END == event.type &&
-            room.usedThisTurn.contains(TurnRules.endPhaseKey(controllerId, source.instanceId, source.fieldSeq, script.id))) return
         if (script.condition != null && !script.condition.test(room, event, source, controllerId)) return
         val e = pending(room, script, controllerId, source, event.seq)
         if (limitReached(room, e, script)) {
@@ -501,7 +499,7 @@ object Chain {
         prompt.cardLabels = labels(group)
         // An inherited effect: the Recurso that gives it is shown on the card
         prompt.effects = group.map { e ->
-            Prompt.OfferedEffect(e.id, e.sourceInstanceId, e.sourceName, e.label, e.text, e.inheritedFromName, e.inheritedFromImage)
+            Prompt.OfferedEffect(e.id, e.sourceInstanceId, e.sourceName, e.label, e.text, e.inheritedFromName, e.inheritedFromImage, e.delayed)
         }
     }
 
@@ -526,15 +524,14 @@ object Chain {
         val script = script(effect)
         Limit.take(script.limit, room.usedThisTurn, usageKey(effect, script))
         effect.link = room.chain.size + 1
-        // The end phase: something was chained in this round, and this effect is not triggered again in a later one
-        if ("END_PHASE" == room.currentPhase) {
-            room.usedThisTurn.add(TurnRules.END_PHASE_CHAINED)
-            room.usedThisTurn.add(TurnRules.endPhaseKey(effect.controllerId, effect.sourceInstanceId, effect.sourceFieldSeq, effect.scriptId))
-        }
+        // The end phase: something was chained in this round, so another round follows (TurnRules.endPhaseOver)
+        if ("END_PHASE" == room.currentPhase) room.usedThisTurn.add(TurnRules.END_PHASE_CHAINED)
+        val data = frozenMapOf<String, Any?>("label", effect.label, "link", effect.link, "sourceId", effect.sourceInstanceId,
+            "sourceName", effect.sourceName, "scriptId", effect.scriptId)
+        // A delayed effect (the rest of an earlier one, "al final del turno: …"): said so, for the board's clock and the history
         record(room, GameEvent.EFFECT_ACTIVATED, effect.controllerId, null, null, null, effect,
-            frozenMapOf<String, Any?>("label", effect.label, "link", effect.link, "sourceId", effect.sourceInstanceId,
-                "sourceName", effect.sourceName, "scriptId", effect.scriptId),
-            "Cadena " + effect.link + ": se activa el efecto " + effect.label + " de " + effect.sourceName)
+            if (effect.delayed) Platform.hashMap(data).also { it["delayed"] = true } else data,
+            "Cadena " + effect.link + ": se activa " + (if (effect.delayed) "el efecto diferido " else "el efecto ") + effect.label + " de " + effect.sourceName)
         // Its cost is paid next (advance), before anything else happens
         room.chain.add(effect)
     }
@@ -609,6 +606,7 @@ object Chain {
         e.label = script.label
         e.text = script.text
         e.triggerSeq = triggerSeq
+        e.delayed = script.moment == EffectScript.Moment.DELAYED
         // A link effect: the member of its formation that gives it, shown on the card as an inherited one is
         val link = CardEffects.formationFrom(script.id)
         if (link != null) {

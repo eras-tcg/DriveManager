@@ -68,6 +68,9 @@ class PendingEffect {
     /** The chain it belongs to was closed: both players passed (rule 11.3.0.5). */
     @get:JvmName("isPriorityDone")
     var priorityDone: Boolean = false
+    /** The rest of an earlier effect, at the end of the turn (AtEndOfTurn, "al final del turno: …"): the board shows it with a clock. */
+    @get:JvmName("isDelayed")
+    var delayed: Boolean = false
 
     // --- What Lombok's @Data generated ---
 
@@ -88,6 +91,7 @@ class PendingEffect {
         if (lastCount != other.lastCount) return false
         if (keepOnField != other.keepOnField) return false
         if (priorityDone != other.priorityDone) return false
+        if (delayed != other.delayed) return false
         if (id != other.id) return false
         if (scriptId != other.scriptId) return false
         if (controllerId != other.controllerId) return false
@@ -128,6 +132,7 @@ class PendingEffect {
         result = result * PRIME + lastCount
         result = result * PRIME + (if (keepOnField) 79 else 97)
         result = result * PRIME + (if (priorityDone) 79 else 97)
+        result = result * PRIME + (if (delayed) 79 else 97)
         result = result * PRIME + (id?.hashCode() ?: 43)
         result = result * PRIME + (scriptId?.hashCode() ?: 43)
         result = result * PRIME + (controllerId?.hashCode() ?: 43)
@@ -151,5 +156,5 @@ class PendingEffect {
     }
 
     override fun toString(): String =
-        "PendingEffect(id=${id}, scriptId=${scriptId}, controllerId=${controllerId}, sourceInstanceId=${sourceInstanceId}, sourceFieldSeq=${sourceFieldSeq}, sourceName=${sourceName}, label=${label}, text=${text}, triggerSeq=${triggerSeq}, link=${link}, inheritedFromName=${inheritedFromName}, inheritedFromImage=${inheritedFromImage}, costIndex=${costIndex}, targetIds=${targetIds}, repeatsDone=${repeatsDone}, resolutionId=${resolutionId}, stepIndex=${stepIndex}, sequenceIndex=${sequenceIndex}, saved=${saved}, subjectId=${subjectId}, ritualTargetId=${ritualTargetId}, ritualSummonerId=${ritualSummonerId}, summonedId=${summonedId}, looked=${looked}, ordered=${ordered}, confirmed=${confirmed}, lastDone=${lastDone}, lastCount=${lastCount}, lastTributed=${lastTributed}, keepOnField=${keepOnField}, passed=${passed}, priorityDone=${priorityDone})"
+        "PendingEffect(id=${id}, scriptId=${scriptId}, controllerId=${controllerId}, sourceInstanceId=${sourceInstanceId}, sourceFieldSeq=${sourceFieldSeq}, sourceName=${sourceName}, label=${label}, text=${text}, triggerSeq=${triggerSeq}, link=${link}, inheritedFromName=${inheritedFromName}, inheritedFromImage=${inheritedFromImage}, costIndex=${costIndex}, targetIds=${targetIds}, repeatsDone=${repeatsDone}, resolutionId=${resolutionId}, stepIndex=${stepIndex}, sequenceIndex=${sequenceIndex}, saved=${saved}, subjectId=${subjectId}, ritualTargetId=${ritualTargetId}, ritualSummonerId=${ritualSummonerId}, summonedId=${summonedId}, looked=${looked}, ordered=${ordered}, confirmed=${confirmed}, lastDone=${lastDone}, lastCount=${lastCount}, lastTributed=${lastTributed}, keepOnField=${keepOnField}, passed=${passed}, priorityDone=${priorityDone}, delayed=${delayed})"
 }

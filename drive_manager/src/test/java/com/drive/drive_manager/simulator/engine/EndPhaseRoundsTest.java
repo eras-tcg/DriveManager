@@ -70,7 +70,7 @@ class EndPhaseRoundsTest {
         // Rule 11.7.0.5 within the round: mandatory of the active player, mandatory of the opponent, then the optional ones
         assertThat(activated()).containsExactly("Fogler", "Trampa Vegetal", "Guardia Del Muro", "Apostol De La Ruina");
         assertThat(fogler.isTapped()).isFalse();
-        // Round 2 found nothing left to activate (all were chained already): the turn passed
+        // Round 2 found nothing left to activate (each one is "una vez por turno"): the turn passed
         assertThat(turnEnds()).isEqualTo(2);
         assertThat(room.getCurrentTurnUserId()).isEqualTo("guest");
     }
@@ -93,7 +93,7 @@ class EndPhaseRoundsTest {
         });
 
         // Round 1 chained Fogler (mandatory) and Guardia was declined; round 2 asked for Guardia again, declined again:
-        // nothing chained, the phase ended. Fogler, chained in round 1, did not trigger again.
+        // nothing chained, the phase ended. Fogler, chained in round 1, did not trigger again: "una vez por turno" (its limit)
         assertThat(offers[0]).isEqualTo(2);
         assertThat(activated()).containsExactly("Fogler");
         assertThat(turnEnds()).isEqualTo(2);
@@ -126,7 +126,7 @@ class EndPhaseRoundsTest {
         // Link 2 resolved first and attacked; link 1 failed: a combat was going on
         assertThat(attacks()).isEqualTo(1);
         assertThat(String.valueOf(room.getEventLog())).contains("ya hay un combate en curso");
-        // Both were chained in round 1: round 2 had nothing, the turn passed
+        // Both were chained in round 1 (each copy "una vez por turno"): round 2 had nothing, the turn passed
         assertThat(turnEnds()).isEqualTo(2);
         assertThat(room.getCurrentTurnUserId()).isEqualTo("guest");
     }
@@ -151,6 +151,22 @@ class EndPhaseRoundsTest {
         assertThat(attacks()).isEqualTo(2);
         assertThat(turnEnds()).isEqualTo(3);
         assertThat(room.getCurrentTurnUserId()).isEqualTo("guest");
+    }
+
+    @Test
+    void aDelayedEffectIsMarkedAsSuchInTheEndPhase() {
+        // A delayed effect is marked as such: its link (PendingEffect.delayed), its activation (data "delayed") and the history
+        CardSlot fogler = onField(host, card("fog", "Fogler", 1, 1, "G"));
+        fogler.setTapped(true);
+        CardSlot segador = onField(host, card("seg", "Segador De Almas", 1, 1, "P"));
+        room.getUsedThisTurn().add(StepHelpers.DELAYED + "host|seg|segador-de-almas:final-del-turno|seg");
+        assertThat(act("host", "ENTER_END_PHASE").getError()).isNull();
+        play(p -> first(p));
+        assertThat(host.getTributeZone()).contains(segador);
+        assertThat(room.getTimeline()).anyMatch(e -> GameEvent.EFFECT_ACTIVATED.equals(e.getType()) && Boolean.TRUE.equals(e.getData().get("delayed")));
+        assertThat(room.getTimeline()).anyMatch(e -> GameEvent.EFFECT_RESOLVED.equals(e.getType()) && e.getData() != null
+                && Boolean.TRUE.equals(e.getData().get("delayed")));
+        assertThat(String.valueOf(room.getEventLog())).contains("se activa el efecto diferido");
     }
 
     // ------------------------------------------------------------------ helpers

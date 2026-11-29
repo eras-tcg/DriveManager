@@ -66,13 +66,10 @@ object TurnRules {
     /** An effect was chained during the end phase's current round: once it is all resolved, another round follows. */
     const val END_PHASE_CHAINED = "endPhase:chained"
 
-    /** An effect that was already chained in this end phase: it does not trigger again on a later round's "al final del turno". */
-    const val END_PHASE_DONE = "endPhase:done|"
-
     /** The end phase's current round. */
     const val END_PHASE_ROUND = "endPhase:round="
 
-    /** A safety stop: an end phase that would go on forever ends after this many rounds. */
+    /** A safety net, not a rule: an end phase that would go on forever (a card without its limit) ends after this many rounds. */
     const val MAX_END_PHASE_ROUNDS = 20
 
     /**
@@ -92,7 +89,7 @@ object TurnRules {
      * effects, then the opponent theirs, then the active player may chain their optional ones and the opponent theirs
      * (rule 11.7.0.5), and the chain resolves. When something was chained in a round, once it is all resolved (its combat
      * included) another round asks again for the end-of-turn effects still to activate; the phase ends with a round that
-     * chains nothing. An effect chained in an earlier round of this end phase does not trigger again.
+     * chains nothing. What stops an effect from triggering again is its own limit ("una vez por turno", designer 2026-11-29).
      *
      * Called when the engine is idle in the end phase.
      *
@@ -117,11 +114,5 @@ object TurnRules {
         }
         // Waiting for a player (a prompt, the chain, a combat); a game that ended goes on as before
         return room.status != GameRoom.RoomStatus.IN_PROGRESS
-    }
-
-    /** The key [END_PHASE_DONE] marks an effect of a card with (the card while it stays on the field, rule 11.8). */
-    @JvmStatic
-    fun endPhaseKey(controllerId: String?, sourceInstanceId: String?, sourceFieldSeq: Long, scriptId: String?): String {
-        return END_PHASE_DONE + controllerId + "|" + sourceInstanceId + "@" + sourceFieldSeq + "|" + scriptId
     }
 }

@@ -1,6 +1,7 @@
 package com.drive.drive_manager.simulator.json;
 
 import com.drive.drive_manager.simulator.engine.PendingEffect;
+import com.drive.drive_manager.simulator.engine.Prompt;
 import com.drive.drive_manager.simulator.room.CardSlot;
 import com.drive.drive_manager.simulator.room.GameRoom;
 import com.drive.drive_manager.simulator.room.PlayerState;
@@ -30,6 +31,8 @@ public final class SimulatorJson {
                 .addMixIn(PlayerState.class, PlayerStateJson.class)
                 .addMixIn(CardSlot.class, CardSlotJson.class)
                 .addMixIn(PendingEffect.class, PendingEffectJson.class)
+                .addMixIn(Prompt.class, PromptJson.class)
+                .addMixIn(Prompt.OfferedEffect.class, OfferedEffectJson.class)
                 .addMixIn(GameStateUpdate.class, GameStateUpdateJson.class);
     }
 
@@ -93,5 +96,18 @@ public final class SimulatorJson {
         @JsonIgnore Object keepOnField;
         @JsonIgnore Object passed;
         @JsonIgnore Object priorityDone;
+        @JsonInclude(JsonInclude.Include.NON_DEFAULT) Object delayed;
+    }
+
+    /** A choice: "delayed" only for a delayed effect's (the rest of an earlier one, at the end of the turn). */
+    @JacksonMixin(Prompt.class)
+    abstract static class PromptJson {
+        @JsonInclude(JsonInclude.Include.NON_DEFAULT) Object delayed;
+    }
+
+    /** An effect offered to chain: "delayed" only for a delayed one. */
+    @JacksonMixin(Prompt.OfferedEffect.class)
+    abstract static class OfferedEffectJson {
+        @JsonInclude(JsonInclude.Include.NON_DEFAULT) Object delayed;
     }
 }

@@ -82,6 +82,7 @@ object StepHelpers {
         p.title = (if (effect.link > 0) "Cadena " + effect.link + " · " else "") + effect.sourceName + " · " + effect.label
         p.effectText = effect.text
         p.instruction = instruction
+        p.delayed = effect.delayed
         return p
     }
 

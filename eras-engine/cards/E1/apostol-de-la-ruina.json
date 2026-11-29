@@ -147,7 +147,7 @@
         ]
       },
       "sourceZone" : "field",
-      "limit" : "NONE"
+      "limit" : "ONCE_PER_TURN"
     }
   ],
   "requirement" : {

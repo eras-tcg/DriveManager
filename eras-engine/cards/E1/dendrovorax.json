@@ -84,7 +84,7 @@
     },
     "sourceZone" : "field",
     "allyTurn" : true,
-    "limit" : "NONE"
+    "limit" : "ONCE_PER_TURN"
   } ],
   "requirement" : {
     "summoner" : {

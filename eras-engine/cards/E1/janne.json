@@ -75,8 +75,46 @@
         "cardType" : "creature",
         "starterOnly" : true
       }
+    }, {
+      "type" : "IfDone",
+      "covers" : 1
+    }, {
+      "type" : "Do",
+      "action" : {
+        "type" : "AtEndOfTurn",
+        "effect" : "janne:hereda-final-del-turno"
+      }
     } ],
     "sourceZone" : "field",
     "limit" : "NONE"
+  }, {
+    "id" : "janne:hereda-final-del-turno",
+    "moment" : "DELAYED",
+    "mandatory" : true,
+    "label" : "Al final del turno",
+    "text" : "Heredado de Janne: sube a tu mano la criatura que colocaste.",
+    "steps" : [ {
+      "type" : "Do",
+      "action" : {
+        "type" : "Move",
+        "cards" : {
+          "zones" : "savedOnField:summoned",
+          "owner" : "YOU",
+          "filter" : { },
+          "min" : {
+            "type" : "Fixed",
+            "value" : 1
+          },
+          "max" : {
+            "type" : "Fixed",
+            "value" : 1
+          },
+          "self" : "ANY",
+          "mode" : "ALL"
+        },
+        "to" : "hand"
+      }
+    } ],
+    "sourceZone" : "field"
   } ]
 }
