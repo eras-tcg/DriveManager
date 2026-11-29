@@ -44,8 +44,43 @@ class PreRoomTest {
 
         assertThat(room.getStatus()).isEqualTo(GameRoom.RoomStatus.MULLIGAN);
         assertThat(room.getCurrentTurnUserId()).isEqualTo("guest");
-        assertThat(room.getPlayer("host").getField()).extracting(CardSlot::getCardId).containsExactly("starter-b");
-        assertThat(room.getPlayer("guest").getField()).extracting(CardSlot::getCardId).containsExactly("starter-a");
+        // Rule 3.0.2: each starter set aside and revealed, out of the table
+        assertThat(room.getPlayer("host").getField()).isEmpty();
+        assertThat(room.getPlayer("guest").getField()).isEmpty();
+        assertThat(room.getPlayer("host").getStarterAside().getCardId()).isEqualTo("starter-b");
+        assertThat(room.getPlayer("guest").getStarterAside().getCardId()).isEqualTo("starter-a");
+    }
+
+    @Test
+    void theStartersStayAsideAndInSightOfBothUntilBothKeepTheirHandThenJoinTheHands() {
+        service.applyAction(room.getRoomId(), "host", action("SET_READY", Map.of("ready", true)));
+        service.applyAction(room.getRoomId(), "guest", action("SET_READY", Map.of("ready", true)));
+        String hostStarter = room.getPlayer("host").getStarterAside().getInstanceId();
+
+        // Each sees the other's starter while choosing
+        CardSlot seenByGuest = StateMask.forViewer(GameStateUpdate.from(room, "X", "guest"), "guest", false)
+                .getPlayers().get("host").getStarterAside();
+        assertThat(seenByGuest.getCardId()).isEqualTo("starter-a");
+        assertThat(seenByGuest.isFaceDown()).isFalse();
+
+        service.applyAction(room.getRoomId(), "host", action("CONFIRM_MULLIGAN", Map.of("toBottom", List.of())));
+        // The host kept their hand: their starter waits for the guest's
+        assertThat(room.getPlayer("host").getHand()).hasSize(5);
+        assertThat(room.getPlayer("host").getStarterAside().getInstanceId()).isEqualTo(hostStarter);
+
+        service.applyAction(room.getRoomId(), "guest", action("CONFIRM_MULLIGAN", Map.of("toBottom", List.of())));
+        assertThat(room.getStatus()).isEqualTo(GameRoom.RoomStatus.IN_PROGRESS);
+        for (String id : List.of("host", "guest")) {
+            PlayerState p = room.getPlayer(id);
+            assertThat(p.getStarterAside()).isNull();
+            assertThat(p.getField()).isEmpty();
+            assertThat(p.getHand()).hasSize(6);
+            // Rule 3.0.6: the starter at the end of the hand, off the table
+            CardSlot last = p.getHand().get(5);
+            assertThat(last.getCardId()).isEqualTo("starter-a");
+            assertThat(last.getX()).isNull();
+        }
+        assertThat(room.getPlayer("host").getHand().get(5).getInstanceId()).isEqualTo(hostStarter);
     }
 
     @Test

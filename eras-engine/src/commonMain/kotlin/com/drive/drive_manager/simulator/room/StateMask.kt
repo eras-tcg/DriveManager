@@ -116,6 +116,7 @@ object StateMask {
         masked.tributeZone = ArrayList()
         masked.discardPile = ArrayList()
         masked.field = ArrayList()
+        masked.starterAside = null
         return masked
     }
 

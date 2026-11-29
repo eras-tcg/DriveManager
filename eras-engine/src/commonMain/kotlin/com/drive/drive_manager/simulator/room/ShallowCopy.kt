@@ -96,6 +96,7 @@ object ShallowCopy {
         c.tributeZone = o.tributeZone
         c.discardPile = o.discardPile
         c.field = o.field
+        c.starterAside = o.starterAside
         c.formations = o.formations
         c.frontSeen = o.frontSeen
         c.formationEntries = o.formationEntries

@@ -25,7 +25,10 @@ import static org.assertj.core.api.Assertions.assertThat;
  * What the simulator sends and sums up as JSON stays the same now that the Jackson annotations left the engine's
  * classes for the mix-ins ({@link SimulatorJson}): the rooms and updates the players receive, and the fingerprints
  * that confirm a kept game replays the same. The sums were taken with the annotations still on the classes; st1-st2
- * was taken again after the rules fixes of PR #105 (that game plays differently since).
+ * was taken again after the rules fixes of PR #105 (that game plays differently since). Both taken again on 2026-11-29:
+ * during the mulligan each starter is set aside (starterAside) instead of on the field, and both join the hands once
+ * both players kept theirs; only the mulligan's room and updates changed (LocalMatchTest compares the messages: every
+ * later one is the same, byte for byte, and the games end as before).
  */
 @Tag("deep")
 class SimulatorJsonTest {
@@ -33,12 +36,12 @@ class SimulatorJsonTest {
     /** Per game: the JSON of the room and of each update after every action, and the fingerprints, summed up. */
     /** Per game: what each player is sent of every update (StateMask.forViewer, as a player and as an editor), summed up. */
     private static final Map<String, String> VIEWS = Map.of(
-            "st1-st2-11", "25dd338f25378185242b25dd8fdba287",
-            "st3-st4-12", "fd2eb1fdc7c0a51e382806a74fdb404e");
+            "st1-st2-11", "b4b8a2593e2c26e57b8ec37edc9f5e42",
+            "st3-st4-12", "cf8340b8cb46dfc4c17e26b4b51fc18f");
 
     private static final Map<String, String> GOLDEN = Map.of(
-            "st1-st2-11", "05ff04953f613ffda84c02ebef1b38e9",
-            "st3-st4-12", "90c2f753113d0c44b81ac03806dca6dc");
+            "st1-st2-11", "83bf122eaebc575c7958ebcb4d9f206c",
+            "st3-st4-12", "c4f37881c958dd1aef5a944677ecb358");
 
     @Test
     void sendsAndSumsUpAsBefore() throws Exception {

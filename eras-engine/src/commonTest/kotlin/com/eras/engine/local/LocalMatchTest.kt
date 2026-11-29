@@ -144,6 +144,11 @@ class LocalMatchTest {
 
     companion object {
         /**
+         * 2026-11-29, EXPECTED and EXPECTED_WITH_LINKS: during the mulligan each starter is set aside (starterAside), off the
+         * table, and both join the hands once both players kept theirs (rule 3.0.2 and 3.0.6). Only the two mulligan
+         * messages of each game changed (the starters out of `field`, in `starterAside`; the bot's hand of 5 while it waits
+         * for the player's); every later message is the same, byte for byte, and EXPECTED_RESULT did not change.
+         *
          * 2026-11-20, EXPECTED and EXPECTED_WITH_LINKS: the list of bots sent with the room's state before the game
          * (botChoices) has the three levels and "guiado" only (the earlier models to try were taken out of models.txt).
          * The games play as before: EXPECTED_RESULT, with the final state's digest, did not change.
@@ -170,18 +175,18 @@ class LocalMatchTest {
          * must give the same). Without them the messages give [EXPECTED], as before those updates were sent.
          */
         val EXPECTED_WITH_LINKS = mapOf(
-            "st1-st1-1-easy" to "3c2fc659f87baf3c",
-            "st2-st3-2-easy" to "550598d5aeaee871",
-            "st4-st1-3-easy" to "6359ca878086b86d",
-            "st3-st4-5-normal" to "47de795c8da267ff",
+            "st1-st1-1-easy" to "bacfeed988070d62",
+            "st2-st3-2-easy" to "9a46e69a46dc5922",
+            "st4-st1-3-easy" to "1e7a17a5fc96099b",
+            "st3-st4-5-normal" to "240ef87e82fd5918",
         )
 
         /** Taken on the JVM; JavaScript must give the same. */
         val EXPECTED = mapOf(
-            "st1-st1-1-easy" to "08556a4ef3a011bd",
-            "st2-st3-2-easy" to "cd2c80206efb646a",
-            "st4-st1-3-easy" to "da1980ae24554fcb",
-            "st3-st4-5-normal" to "b151f6b45d64bc63",
+            "st1-st1-1-easy" to "cf38c0284aca2f1f",
+            "st2-st3-2-easy" to "5ae7d00877b73eb1",
+            "st4-st1-3-easy" to "7d65df7c63bc5a69",
+            "st3-st4-5-normal" to "9748fe21a6b36750",
         )
     }
 }

@@ -182,6 +182,7 @@ class RoomCopy private constructor(
         c.tributeZone = cards(o.tributeZone)!!
         c.discardPile = cards(o.discardPile)!!
         c.field = cards(o.field)!!
+        c.starterAside = card(o.starterAside)
         c.formations = o.formations.mapTo(ArrayList<MutableList<String>>()) { ArrayList(it) }
         c.frontSeen = list(o.frontSeen)
         c.formationEntries = list(o.formationEntries)!!

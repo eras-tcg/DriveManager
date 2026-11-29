@@ -55,6 +55,7 @@ object PostGameActions {
         room.players.values.forEach { player ->
             player.hand.clear()
             player.field.clear()
+            player.starterAside = null
             player.lifeStack.clear()
             player.tributeZone.clear()
             player.discardPile.clear()

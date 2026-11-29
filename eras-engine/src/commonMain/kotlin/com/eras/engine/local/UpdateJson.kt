@@ -116,6 +116,8 @@ object UpdateJson {
         "ready" to bool(p.ready),
         "resourceCount" to num(p.resourceCount),
         "skipOptional" to bool(p.skipOptional),
+        // Only during the mulligan (the server's NON_NULL): every other message is what it always was
+        p.starterAside?.let { "starterAside" to card(it) },
         "starterCardId" to str(p.starterCardId),
         "tributeZone" to list(p.tributeZone),
         "turnsStarted" to num(p.turnsStarted),

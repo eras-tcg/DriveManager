@@ -46,6 +46,11 @@ class PlayerState(userId: String?, username: String?) {
     var discardPile: MutableList<CardSlot> = ArrayList()
     var field: MutableList<CardSlot> = ArrayList()
     /**
+     * Rule 3.0.2: the starter set aside and revealed during the mulligan, out of the table (both players see it); it joins
+     * the hand once both players have kept their hand (rule 3.0.6). Null otherwise.
+     */
+    var starterAside: CardSlot? = null
+    /**
      * Enlace: the player's formations, each the instance ids of its members (public; their order on the Línea frontal is the cards'
      * `x`). A creature is in one at most; one of fewer than 2 members is none (Formations).
      */
