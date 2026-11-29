@@ -253,6 +253,34 @@ class EndPhaseRoundsTest {
         }
     }
 
+    @Test
+    void twoAntorchasSummonOnlyOneLegionarioATurn() {
+        // Designer, 2026-11-29: Antorcha Legionaria is "(1)", once per turn between copies (by name)
+        onField(host, legionario(card("ant1", "Antorcha Legionaria", 2, 2, "R")));
+        onField(host, legionario(card("ant2", "Antorcha Legionaria", 2, 2, "R")));
+        onField(host, legionario(card("peon", "Peón De Los Leones Dorados", 1, 1, "R")), BACK);
+        CardSlot l1 = legionario(card("lh1", "Legionario Uno", 2, 2, "R"));
+        CardSlot l2 = legionario(card("lh2", "Legionario Dos", 2, 2, "R"));
+        host.getHand().add(l1);
+        host.getHand().add(l2);
+        int[] offeredBoth = {0};
+        assertThat(act("host", "ENTER_END_PHASE").getError()).isNull();
+        play(p -> {
+            if (PromptPurpose.OPTIONAL.id().equals(p.getPurpose()) && p.getValidIds().containsAll(List.of("ant1", "ant2"))) offeredBoth[0]++;
+            return first(p);
+        });
+        // Both triggered, one was used: the other one cannot be activated any more this turn
+        assertThat(offeredBoth[0]).isEqualTo(1);
+        assertThat(activated()).containsExactly("Antorcha Legionaria");
+        assertThat(List.of(l1, l2)).filteredOn(c -> host.getField().contains(c)).hasSize(1);
+        assertThat(room.getCurrentTurnUserId()).isEqualTo("guest");
+    }
+
+    private static CardSlot legionario(CardSlot c) {
+        c.setClasses(new ArrayList<>(List.of("legionario")));
+        return c;
+    }
+
     // ------------------------------------------------------------------ helpers
 
     /** Answers every prompt with `chooser` (the move up and the priority are always passed). */

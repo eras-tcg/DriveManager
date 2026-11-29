@@ -73,7 +73,7 @@
       },
       "sourceZone" : "field",
       "allyTurn" : true,
-      "limit" : "ONCE_PER_TURN"
+      "limit" : "ONCE_PER_TURN_BETWEEN_COPIES"
     }
   ],
   "requirement" : {
