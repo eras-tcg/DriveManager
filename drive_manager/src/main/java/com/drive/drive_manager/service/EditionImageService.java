@@ -9,8 +9,8 @@ import java.util.regex.Pattern;
 
 /**
  * An edition's cover (its {@code editionImage}): an image chosen on the site, kept under
- * {@code editions/<editionId>-<millis>.<ext>} (a new name for each one, so its address can be cached for good). In R2
- * its address is the public one; with a local folder (local development) the editions' API serves it.
+ * {@code editions/<editionId>-<millis>.<ext>} (a new name for each one, so its address can be cached for good). The
+ * edition keeps the key; its address is the public one (PublicImages). The editions' API path of before only redirects.
  */
 @Service
 public class EditionImageService {
@@ -37,28 +37,26 @@ public class EditionImageService {
         return editions.findById(editionId).map(edition -> {
             String file = editionId + "-" + System.currentTimeMillis() + "." + type.substring("image/".length());
             store.put(PREFIX + file, image, type);
-            String old = edition.getEditionImage();
-            edition.setEditionImage(store.publicUrl(PREFIX + file, "/api/drive/editions/image/" + file));
+            String old = edition.getEditionImageKey();
+            edition.setEditionImage(PREFIX + file);
             EditionMetadata saved = editions.save(edition);
             ownFile(old, editionId).ifPresent(f -> store.delete(PREFIX + f));
             return saved;
         });
     }
 
-    /** A cover stored here, by its file name. */
-    public Optional<byte[]> get(String file) {
+    /** The public address of a cover stored here, by its file name (the editions' API path of before redirects there). */
+    public Optional<String> publicUrl(String file) {
         if (!FILE.matcher(file).matches()) return Optional.empty();
-        try {
-            return Optional.ofNullable(store.get(PREFIX + file));
-        } catch (RuntimeException e) {
-            return Optional.empty();
-        }
+        return Optional.of(PublicImages.url(PREFIX + file));
     }
 
     /** The file name of a cover this service stored for the edition (older covers, from Drive, are left alone). */
-    static Optional<String> ownFile(String url, String editionId) {
-        if (url == null) return Optional.empty();
-        String file = url.substring(url.lastIndexOf('/') + 1);
+    static Optional<String> ownFile(String keyOrUrl, String editionId) {
+        if (keyOrUrl == null) return Optional.empty();
+        String key = PublicImages.key(keyOrUrl);
+        if (!key.startsWith(PREFIX)) return Optional.empty();
+        String file = key.substring(PREFIX.length());
         return file.startsWith(editionId + "-") && FILE.matcher(file).matches() ? Optional.of(file) : Optional.empty();
     }
 }

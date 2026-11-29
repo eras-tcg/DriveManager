@@ -29,8 +29,26 @@ public class EditionMetadata {
     @Field("edition_description")
     private String editionDescription;
 
+    /**
+     * Its cover: the key in R2 (EditionImageService), or an address from elsewhere. Kept as a key; read and written as
+     * its public address (an address of the bucket that comes in is kept as its key).
+     */
     @Field("edition_image")
     private String editionImage;
+
+    public String getEditionImage() {
+        return com.drive.drive_manager.service.PublicImages.url(editionImage);
+    }
+
+    public void setEditionImage(String image) {
+        this.editionImage = com.drive.drive_manager.service.PublicImages.key(image);
+    }
+
+    /** The cover as kept: its key in R2, or an address from elsewhere. */
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    public String getEditionImageKey() {
+        return editionImage;
+    }
 
     @Field("release_date")
     private String releaseDate;
