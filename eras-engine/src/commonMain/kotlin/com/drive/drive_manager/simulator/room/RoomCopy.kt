@@ -169,6 +169,7 @@ class RoomCopy private constructor(
         c.disconnectedAt = o.disconnectedAt
         c.deckId = o.deckId
         c.deckName = o.deckName
+        c.deckImage = o.deckImage
         c.starterCardId = o.starterCardId
         c.ready = o.ready
         c.skipOptional = o.skipOptional
@@ -182,6 +183,7 @@ class RoomCopy private constructor(
         c.tributeZone = cards(o.tributeZone)!!
         c.discardPile = cards(o.discardPile)!!
         c.field = cards(o.field)!!
+        c.starterAside = card(o.starterAside)
         c.formations = o.formations.mapTo(ArrayList<MutableList<String>>()) { ArrayList(it) }
         c.frontSeen = list(o.frontSeen)
         c.formationEntries = list(o.formationEntries)!!

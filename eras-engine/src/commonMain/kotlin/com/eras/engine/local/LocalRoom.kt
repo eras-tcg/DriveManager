@@ -186,7 +186,7 @@ internal class LocalRoom(
 
     override fun find(deckId: String): DeckChoice.Found? {
         val deck = decks.deck(deckId) ?: return null
-        return DeckChoice.Found(deck.name, false, null) { LocalDecks.slots(deck) { nextInstanceId() } }
+        return DeckChoice.Found(deck.name, false, null, { LocalDecks.slots(deck) { nextInstanceId() } }, deck.image)
     }
 
     override fun refresh(room: GameRoom, cardId: String): Boolean {

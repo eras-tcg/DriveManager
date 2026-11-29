@@ -126,9 +126,13 @@ class LocalMatchTest {
         match.send(LocalGames.body("SET_DECK", mapOf("deckId" to "deck-st2", "actAs" to "editor-rival")))
         val start = match.send(LocalGames.body("SET_READY", mapOf("ready" to true))).single()
         assertTrue(start.contains("\"event\":\"START_GAME\""), start)
-        // No bot: nothing moves by itself
+        // No bot: nothing moves by itself. ST1 has one Iniciador (set aside at once); ST2 several: the owner chooses it
         assertNull(match.step())
+        assertEquals(GameRoom.RoomStatus.SELECTING_STARTER, match.room.room.status)
+        val starter = match.room.room.players.getValue("editor-rival").deck.first { it.starter }.cardId!!
+        match.send(LocalGames.body("SELECT_STARTER", mapOf("cardId" to starter, "actAs" to "editor-rival")))
         assertEquals(GameRoom.RoomStatus.MULLIGAN, match.room.room.status)
+        assertEquals(starter, match.room.room.players.getValue("editor-rival").starterAside!!.cardId)
     }
 
     @Test
@@ -144,6 +148,22 @@ class LocalMatchTest {
 
     companion object {
         /**
+         * 2026-11-29, merged with the removal of Celeridad (chore/quitar-celeridad): st2-st3-2, st4-st1-3 and st3-st4-5
+         * take both changes (each one moved them by itself; together they give new sums); st1-st1-1 has no card that had
+         * Celeridad and keeps the sums of the starter's change. EXPECTED_RESULT is the same as with the starter's change.
+         *
+         * 2026-11-29 (later), EXPECTED and EXPECTED_WITH_LINKS: the starter is chosen in the game (SELECTING_STARTER) when
+         * a deck has several Iniciadores (ST2, ST7: the bot chooses its own), and a player's view leaves out the rival's
+         * deck list (it showed their Iniciador in the pre-room; the seat shows the deck's cover now). Compared message by
+         * message without the rival's deck list, only the pre-room's start, the choice and the mulligan changed; every
+         * later message is the same. EXPECTED_RESULT: only st2-st3-2's digest, by the room's version (the bot's
+         * SELECT_STARTER is one action more); the same winner, reason and turns.
+         *
+         * 2026-11-29, EXPECTED and EXPECTED_WITH_LINKS: during the mulligan each starter is set aside (starterAside), off the
+         * table, and both join the hands once both players kept theirs (rule 3.0.2 and 3.0.6). Only the two mulligan
+         * messages of each game changed (the starters out of `field`, in `starterAside`; the bot's hand of 5 while it waits
+         * for the player's); every later message is the same, byte for byte, and EXPECTED_RESULT did not change.
+         *
          * 2026-11-20, EXPECTED and EXPECTED_WITH_LINKS: the list of bots sent with the room's state before the game
          * (botChoices) has the three levels and "guiado" only (the earlier models to try were taken out of models.txt).
          * The games play as before: EXPECTED_RESULT, with the final state's digest, did not change.
@@ -160,7 +180,7 @@ class LocalMatchTest {
         /** LocalMatch.result() at the end of each game: taken on the JVM; JavaScript must give the same. */
         val EXPECTED_RESULT = mapOf(
             "st1-st1-1-easy" to "{\"status\":\"POST_GAME\",\"gamesEnded\":1,\"winnerId\":\"bot\",\"endReason\":\"lives\",\"turns\":13,\"digest\":\"5b0933b455313aaf\"}",
-            "st2-st3-2-easy" to "{\"status\":\"POST_GAME\",\"gamesEnded\":1,\"winnerId\":\"local-player\",\"endReason\":\"lives\",\"turns\":15,\"digest\":\"3c7d1ed9255bfc49\"}",
+            "st2-st3-2-easy" to "{\"status\":\"POST_GAME\",\"gamesEnded\":1,\"winnerId\":\"local-player\",\"endReason\":\"lives\",\"turns\":15,\"digest\":\"ca4fdf42b44ad9e4\"}",
             "st4-st1-3-easy" to "{\"status\":\"POST_GAME\",\"gamesEnded\":1,\"winnerId\":\"bot\",\"endReason\":\"lives\",\"turns\":15,\"digest\":\"59c9ee8de97da82a\"}",
             "st3-st4-5-normal" to "{\"status\":\"POST_GAME\",\"gamesEnded\":1,\"winnerId\":\"local-player\",\"endReason\":\"lives\",\"turns\":14,\"digest\":\"93978495158377d0\"}",
         )
@@ -170,18 +190,18 @@ class LocalMatchTest {
          * must give the same). Without them the messages give [EXPECTED], as before those updates were sent.
          */
         val EXPECTED_WITH_LINKS = mapOf(
-            "st1-st1-1-easy" to "3c2fc659f87baf3c",
-            "st2-st3-2-easy" to "756ed5e270de2057",
-            "st4-st1-3-easy" to "e2c18a57b4603830",
-            "st3-st4-5-normal" to "1634ef190f6ea9b6",
+            "st1-st1-1-easy" to "d0179595641a6356",
+            "st2-st3-2-easy" to "e1f1b65605dca75e",
+            "st4-st1-3-easy" to "859b1ed6bc3e5174",
+            "st3-st4-5-normal" to "ef2548f3c5d375b3",
         )
 
         /** Taken on the JVM; JavaScript must give the same. */
         val EXPECTED = mapOf(
-            "st1-st1-1-easy" to "08556a4ef3a011bd",
-            "st2-st3-2-easy" to "d06617a0f4a2f4bf",
-            "st4-st1-3-easy" to "c761ab19215ff3d4",
-            "st3-st4-5-normal" to "cc2fffdd1dbaf1fa",
+            "st1-st1-1-easy" to "dcdd1cabac30624f",
+            "st2-st3-2-easy" to "ed7393d1b2416b92",
+            "st4-st1-3-easy" to "498b19901cc374e0",
+            "st3-st4-5-normal" to "d502035e756a6b8d",
         )
     }
 }

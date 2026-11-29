@@ -14,7 +14,11 @@ import kotlin.jvm.JvmStatic
 object DeckChoice {
 
     /** A deck found by its id: what the rules check of it, and its cards as a room plays them (read only when it may be used). */
-    class Found(val name: String?, val privateDeck: Boolean, val ownerId: String?, private val cards: () -> List<CardSlot>) {
+    class Found(
+        val name: String?, val privateDeck: Boolean, val ownerId: String?, private val cards: () -> List<CardSlot>,
+        /** The deck's cover: the image of the card its owner chose for it (null: none chosen). */
+        val image: String? = null,
+    ) {
         fun slots(): List<CardSlot> = cards()
     }
 
@@ -58,6 +62,7 @@ object DeckChoice {
         if (!isBot) shelf.withFinishes(userId, slots)
         player.deckId = deckId
         player.deckName = deck.name
+        player.deckImage = deck.image
         player.deck = ArrayList(slots)
         player.originalDeck = PreRoomActions.deepCopySlots(slots)
         player.starterCardId = slots.firstOrNull { it.starter }?.cardId

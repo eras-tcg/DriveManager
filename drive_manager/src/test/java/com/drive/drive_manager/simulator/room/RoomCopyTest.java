@@ -43,8 +43,8 @@ class RoomCopyTest {
                     + "postGameChoices eventLog timeline eventSeq chain prompt triggerQueue pendingEvents idSeq pendingRemovals "
                     + "pendingAscension removalDecided combat fieldGrants usedThisTurn firstPlayerId firstTurn starterAdvantageUserId "
                     + "endTurnPending startPhasePending winnerId endReason random headless searchHope strengthLeft startSetup",
-            PlayerState.class, "userId username avatar playmat cardBack connected disconnectedAt deckId deckName starterCardId ready skipOptional autoOptional "
-                    + "resourceCount turnsStarted hand deck originalDeck lifeStack tributeZone discardPile field formations frontSeen formationEntries",
+            PlayerState.class, "userId username avatar playmat cardBack connected disconnectedAt deckId deckName deckImage starterCardId ready skipOptional autoOptional "
+                    + "resourceCount turnsStarted hand deck originalDeck lifeStack tributeZone discardPile field starterAside formations frontSeen formationEntries",
             CardSlot.class, "instanceId cardId imageUrl faceDown tapped x y cardName cardType strength specialSummonKind starter "
                     + "strengthModifier cost level colors classes specialCost requirement keywords inheritKeywords turnKeywords "
                     + "laterKeywords untilNextAttack fieldSeq turnStrength laterStrength continuousStrength continuousLevel "

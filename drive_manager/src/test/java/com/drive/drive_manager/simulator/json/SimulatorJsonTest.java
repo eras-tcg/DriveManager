@@ -25,7 +25,13 @@ import static org.assertj.core.api.Assertions.assertThat;
  * What the simulator sends and sums up as JSON stays the same now that the Jackson annotations left the engine's
  * classes for the mix-ins ({@link SimulatorJson}): the rooms and updates the players receive, and the fingerprints
  * that confirm a kept game replays the same. The sums were taken with the annotations still on the classes; st1-st2
- * was taken again after the rules fixes of PR #105 (that game plays differently since).
+ * was taken again after the rules fixes of PR #105 (that game plays differently since). Both taken again on 2026-11-29:
+ * during the mulligan each starter is set aside (starterAside) instead of on the field, and both join the hands once
+ * both players kept theirs; only the mulligan's room and updates changed (LocalMatchTest compares the messages: every
+ * later one is the same, byte for byte, and the games end as before). Later that day: the starter is chosen in the game
+ * when a deck has several Iniciadores (st1-st2-11: the bot's SELECT_STARTER, one update more), and a player's view leaves
+ * out the rival's deck list (both games' views). Merged with the removal of Celeridad: st3-st4-12 takes both changes
+ * (Celeridad moved it by itself); st1-st2-11 did not change with Celeridad and keeps the starter's sums.
  */
 @Tag("deep")
 class SimulatorJsonTest {
@@ -33,12 +39,12 @@ class SimulatorJsonTest {
     /** Per game: the JSON of the room and of each update after every action, and the fingerprints, summed up. */
     /** Per game: what each player is sent of every update (StateMask.forViewer, as a player and as an editor), summed up. */
     private static final Map<String, String> VIEWS = Map.of(
-            "st1-st2-11", "25dd338f25378185242b25dd8fdba287",
-            "st3-st4-12", "1b7c68d442571f301ad4205df91ef601");
+            "st1-st2-11", "f321c0a883e725611da44154e5849b3b",
+            "st3-st4-12", "edd0a80ad342d4d001496f33afc281ed");
 
     private static final Map<String, String> GOLDEN = Map.of(
-            "st1-st2-11", "05ff04953f613ffda84c02ebef1b38e9",
-            "st3-st4-12", "3b90e1297ec322f3af2747b7077b2b72");
+            "st1-st2-11", "84b867ff8c11b8e4f7829794f01a9171",
+            "st3-st4-12", "d37cbfd7a8728caf5a907386943c2b52");
 
     @Test
     void sendsAndSumsUpAsBefore() throws Exception {

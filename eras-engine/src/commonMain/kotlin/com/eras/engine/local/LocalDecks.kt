@@ -18,7 +18,7 @@ import kotlinx.serialization.json.JsonPrimitive
  *
  * A deck, by its id (what the board's `SET_DECK` sends):
  * ```
- * {"deckName": "ST1",
+ * {"deckName": "ST1", "deckImage": "<its cover's image URL; default: none>",
  *  "cards": [{"card": {<the card's metadata, as the site's card API gives it>}, "copies": 3,
  *             "cardId": "<the card's file id; default: the metadata's id>", "imageUrl": "<default: none>"}, …]}
  * ```
@@ -31,7 +31,7 @@ class LocalDecks(decksJson: JsonObject?) {
     /** One kind of card of a deck. */
     class Entry(val cardId: String, val imageUrl: String?, val meta: JsonObject, val copies: Int)
 
-    class Deck(val id: String, val name: String?, val entries: List<Entry>)
+    class Deck(val id: String, val name: String?, val entries: List<Entry>, val image: String? = null)
 
     private val decks: Map<String, Deck> = read(decksJson)
 
@@ -60,7 +60,7 @@ class LocalDecks(decksJson: JsonObject?) {
                     val meta = e as? JsonObject ?: throw IllegalArgumentException("Deck $id: a card's metadata is not an object")
                     entries.add(Entry(string(meta, "id") ?: "", null, meta, if (bool(meta, "starter")) 1 else 3))
                 }
-                out[id] = Deck(id, string(spec, "deckName"), entries)
+                out[id] = Deck(id, string(spec, "deckName"), entries, string(spec, "deckImage"))
             }
             return out
         }

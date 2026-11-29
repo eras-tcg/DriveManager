@@ -44,6 +44,8 @@ public final class MatchReplay {
         room.setHeadless(true);
         engine.adopt(room);
         PreRoomActions.startFromPreRoom(room, setup.seed());
+        // A game kept before the starter was chosen in the game: its starters were the pre-room's
+        if (actions.stream().noneMatch(p -> "SELECT_STARTER".equals(p.type()))) PreRoomActions.setAsidePreRoomStarters(room);
         if (onStep != null) onStep.accept(room);
         for (MatchRecorder.Played p : actions.subList(0, Math.min(upTo, actions.size()))) {
             if (MatchRecorder.ABANDON.equals(p.type())) engine.members.remove(room, p.userId());

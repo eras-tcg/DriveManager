@@ -43,10 +43,12 @@ object StateMask {
         val players: MutableMap<String, PlayerState> = LinkedHashMap()
         // Ranked against the bot, in the pre-room: its seat says only that a rival is there (and ready)
         val hiddenRival = update.bot && update.ranked && GameRoom.RoomStatus.WAITING.name == update.status
+        // The starters are revealed together (rule 3.0.2): the rival's stays out of sight while anyone is choosing
+        val choosingStarters = GameRoom.RoomStatus.SELECTING_STARTER.name == update.status
         byId.forEach { (id, player) ->
             val mine = id == viewerId
             players[id] = if (hiddenRival && id == BotSeat.BOT) unknownRival(player)
-            else mask(player, mine, manual, if (mine) ownShown else 0, hidden, revealed)
+            else mask(player, mine, manual, if (mine) ownShown else 0, hidden, revealed).also { if (!mine && choosingStarters) it.starterAside = null }
         }
         view.players = players
 
@@ -93,7 +95,8 @@ object StateMask {
             if (revealed != null && c.instanceId == revealed && !c.faceDown) withMaskedAttachments(c, hidden) else back(c, hidden)
         }
         masked.deck = if (ownHidden) player.deck else deckBacks(player, shown, hidden)
-        masked.originalDeck = if (mine) player.originalDeck else starterOnly(player)
+        // The rival's deck list stays out, even its Iniciadores: their starter is chosen in the game, out of sight until revealed
+        masked.originalDeck = if (mine) player.originalDeck else ArrayList()
         masked.lifeStack = if (ownHidden) player.lifeStack else faceDownBacks(player.lifeStack, hidden)
         masked.tributeZone = if (mine) player.tributeZone else faceDownBacks(player.tributeZone, hidden)
         masked.discardPile = if (mine) player.discardPile else faceDownBacks(player.discardPile, hidden)
@@ -108,6 +111,7 @@ object StateMask {
         masked.avatar = null
         masked.deckId = null
         masked.deckName = null
+        masked.deckImage = null
         masked.starterCardId = null
         masked.hand = ArrayList()
         masked.deck = ArrayList()
@@ -116,20 +120,12 @@ object StateMask {
         masked.tributeZone = ArrayList()
         masked.discardPile = ArrayList()
         masked.field = ArrayList()
+        masked.starterAside = null
         return masked
     }
 
     /** The name on the bot's seat until a ranked game starts. */
     const val UNKNOWN_RIVAL = "Rival"
-
-    /** Of the rival's deck list, only the starter they chose: the pre-room shows it on their seat. */
-    private fun starterOnly(player: PlayerState): MutableList<CardSlot> {
-        val starter = player.starterCardId ?: return ArrayList()
-        val shown = ArrayList<CardSlot>(1)
-        val first = player.originalDeck.firstOrNull { c -> starter == c.cardId }
-        if (first != null) shown.add(first)
-        return shown
-    }
 
     /**
      * The deck as backs with ids of their own: a card known before (one returned to the deck) cannot be followed. The

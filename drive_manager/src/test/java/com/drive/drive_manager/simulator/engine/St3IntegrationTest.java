@@ -200,10 +200,11 @@ class St3IntegrationTest {
     }
 
     @Test
-    void aRematchDrawsWhoStartsAgainAndGoesStraightToTheMulligan() {
+    void aRematchDrawsWhoStartsAgainAndGoesStraightToTheStarterChoice() {
         room.setStatus(GameRoom.RoomStatus.POST_GAME);
         for (PlayerState p : List.of(host, guest)) assertThat(act(p.getUserId(), "POST_GAME_CHOICE", Map.of("choice", "rematch")).getError()).isNull();
-        assertThat(room.getStatus()).isEqualTo(GameRoom.RoomStatus.MULLIGAN);
+        // ST3 has several Iniciadores: each chooses theirs again, in the game, before the mulligan
+        assertThat(room.getStatus()).isEqualTo(GameRoom.RoomStatus.SELECTING_STARTER);
         assertThat(room.getCurrentTurnUserId()).isIn("host", "guest");
         assertThat(room.getFirstPlayerId()).isEqualTo(room.getCurrentTurnUserId());
         assertThat(room.getStarterAdvantageUserId()).isEqualTo(room.getOpponentId(room.getCurrentTurnUserId()));

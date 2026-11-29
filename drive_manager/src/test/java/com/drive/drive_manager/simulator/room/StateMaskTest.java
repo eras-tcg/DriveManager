@@ -47,10 +47,10 @@ class StateMaskTest {
         assertThat(rival.getDeck()).hasSize(1).allSatisfy(StateMaskTest::isBack);
         assertThat(rival.getDeck().get(0).getInstanceId()).isNotEqualTo(room.getPlayer("p2").getDeck().get(0).getInstanceId());
         assertThat(rival.getOriginalDeck()).isEmpty();
-        // Of the deck list, the pre-room only shows the starter the rival chose
+        // Not even their Iniciador: their starter is chosen in the game (the pre-room shows their deck's cover)
         room.getPlayer("p2").setStarterCardId("p2-deck");
         assertThat(StateMask.forViewer(GameStateUpdate.from(room, "X", "p1"), "p1", false).getPlayers().get("p2").getOriginalDeck())
-                .extracting(CardSlot::getCardId).containsExactly("p2-deck");
+                .isEmpty();
         assertThat(rival.getLifeStack()).allSatisfy(StateMaskTest::isBack);
         assertThat(rival.getDiscardPile()).allSatisfy(StateMaskTest::isBack);
         assertThat(rival.getField()).extracting(CardSlot::getCardId).containsExactly("p2-field", null);

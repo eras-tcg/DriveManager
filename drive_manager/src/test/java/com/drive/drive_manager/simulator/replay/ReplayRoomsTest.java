@@ -65,7 +65,8 @@ class ReplayRoomsTest {
         assertThat(replay.isReplay()).isTrue();
         assertThat(replay.getTimelineAt()).isZero();
         assertThat(replay.getTimelineSize()).isEqualTo(game.actions().size() + 1);
-        assertThat(replay.getStatus()).isEqualTo(GameRoom.RoomStatus.MULLIGAN);
+        // ST3 has several Iniciadores: the game starts with its bot choosing its starter
+        assertThat(replay.getStatus()).isEqualTo(GameRoom.RoomStatus.SELECTING_STARTER);
         assertThat(service.openRooms()).doesNotContain(replay);
 
         GameStateUpdate join = act(id, "host", "JOIN_ROOM", Map.of("username", "Ana"));
@@ -84,6 +85,18 @@ class ReplayRoomsTest {
                 .isEqualTo(MatchReplay.fingerprint(MatchReplay.play(game.setup(), game.actions(), game.actions().size() - 3, null)));
         // Watching does not record games
         assertThat(kept.games).hasSize(1);
+    }
+
+    @Test
+    void aGameKeptBeforeTheStarterWasChosenInTheGameReplaysTheSame() {
+        MatchRecorder.Match game = keptGame();
+        // Kept before: no SELECT_STARTER (the starters were the pre-room's, set aside as the game started)
+        List<MatchRecorder.Played> older = game.actions().stream().filter(p -> !"SELECT_STARTER".equals(p.type())).toList();
+        assertThat(older).hasSizeLessThan(game.actions().size());
+        GameRoom replayed = MatchReplay.play(game.setup(), older);
+        assertThat(replayed.getStatus()).isEqualTo(GameRoom.RoomStatus.POST_GAME);
+        assertThat(replayed.getWinnerId()).isEqualTo(game.winnerId());
+        assertThat(MatchReplay.fingerprint(replayed)).isEqualTo(game.fingerprint());
     }
 
     @Test
