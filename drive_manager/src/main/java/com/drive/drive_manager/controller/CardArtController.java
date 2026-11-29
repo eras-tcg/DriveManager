@@ -26,9 +26,13 @@ import java.util.function.Supplier;
  * GET    /api/cards/{id}/art — the art's file
  * DELETE /api/cards/{id}/art — the card loses its art: answers the card
  * PUT    /api/cards/{id}/render — the finished card drawn by the editor (a cache): answers the card
- * GET    /api/cards/{id}/render — that image
+ * GET    /api/cards/{id}/render — redirects to that image's public address (Card.renderUrl)
  * PUT    /api/cards/{id}/shine — where the card shines, drawn by the editor with its render (a PNG): answers the card
- * GET    /api/cards/{id}/shine — that image
+ * GET    /api/cards/{id}/shine — redirects to that image's public address
+ * PUT    /api/cards/{id}/creature, GET (redirects), DELETE — its creature cut out of the art
+ *
+ * The render, shine and creature are read straight from R2; their GETs only redirect, for addresses saved before (and
+ * app versions that build them). The art alone is served here, to whoever manages cards.
  */
 @RestController
 @RequestMapping("/api/cards")
@@ -67,14 +71,8 @@ public class CardArtController {
     }
 
     @GetMapping("/{id}/render")
-    public ResponseEntity<byte[]> render(@PathVariable String id) {
-        // The key changes with every render: the address asks for it (?v=key), so it can be kept
-        return art.getRender(id)
-                .map(a -> ResponseEntity.ok()
-                        .contentType(MediaType.parseMediaType(a.type().replace("jpg", "jpeg")))
-                        .cacheControl(CacheControl.maxAge(java.time.Duration.ofDays(365)).cachePrivate())
-                        .body(a.bytes()))
-                .orElse(ResponseEntity.notFound().build());
+    public ResponseEntity<Void> render(@PathVariable String id) {
+        return redirect(art.renderUrl(id));
     }
 
     @PreAuthorize("hasAuthority('manage_cards')")
@@ -85,14 +83,8 @@ public class CardArtController {
     }
 
     @GetMapping("/{id}/shine")
-    public ResponseEntity<byte[]> shine(@PathVariable String id) {
-        // As the render: the key changes with every drawing and the address asks for it (?v=key)
-        return art.getShine(id)
-                .map(a -> ResponseEntity.ok()
-                        .contentType(MediaType.IMAGE_PNG)
-                        .cacheControl(CacheControl.maxAge(java.time.Duration.ofDays(365)).cachePrivate())
-                        .body(a.bytes()))
-                .orElse(ResponseEntity.notFound().build());
+    public ResponseEntity<Void> shine(@PathVariable String id) {
+        return redirect(art.shineUrl(id));
     }
 
     @PreAuthorize("hasAuthority('manage_cards')")
@@ -103,14 +95,8 @@ public class CardArtController {
     }
 
     @GetMapping("/{id}/creature")
-    public ResponseEntity<byte[]> creature(@PathVariable String id) {
-        // As the shine: the key changes with every cut-out and the address asks for it (?v=key)
-        return art.getCreature(id)
-                .map(a -> ResponseEntity.ok()
-                        .contentType(MediaType.IMAGE_PNG)
-                        .cacheControl(CacheControl.maxAge(java.time.Duration.ofDays(365)).cachePrivate())
-                        .body(a.bytes()))
-                .orElse(ResponseEntity.notFound().build());
+    public ResponseEntity<Void> creature(@PathVariable String id) {
+        return redirect(art.creatureUrl(id));
     }
 
     @PreAuthorize("hasAuthority('manage_cards')")
@@ -123,6 +109,13 @@ public class CardArtController {
     @DeleteMapping("/{id}/art")
     public ResponseEntity<Object> remove(@PathVariable String id) {
         return apply(() -> art.remove(id));
+    }
+
+    /** To the image's public address; 404 without the card or the image. */
+    static ResponseEntity<Void> redirect(Optional<String> url) {
+        return url.filter(u -> !u.isBlank())
+                .map(u -> ResponseEntity.status(org.springframework.http.HttpStatus.FOUND).location(java.net.URI.create(u)).<Void>build())
+                .orElse(ResponseEntity.notFound().build());
     }
 
     private static ResponseEntity<Object> apply(Supplier<Optional<Card>> change) {

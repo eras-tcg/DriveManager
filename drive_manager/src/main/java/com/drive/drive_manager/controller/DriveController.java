@@ -127,33 +127,41 @@ public class DriveController {
         }).orElse(ResponseEntity.notFound().build());
     }
 
+    /** Prefixes of the bucket whose images are public and versioned: the ones that must carry the long cache header. */
+    static final java.util.Set<String> CACHED_PREFIXES = java.util.Set.of(
+            "card-render/", "card-shine/", "card-creature/", "editions/", "cards-alt/", "avatars/", "banners/", "playmats/", "cards/");
+
     /**
-     * Delete a drive card's image from R2 and its DB record.
-     * DELETE /api/drive/cards/db/{id}
-     */
-    /**
-     * Gives the images uploaded before R2Service.CACHE_CONTROL existed that header, a page at a time (call again
-     * with the next offset until it returns done).
+     * Gives the images under a prefix the long cache header when they lack it (R2Service.CACHE_CONTROL), a page at a
+     * time: call again with {@code after} = the returned {@code next} until it returns done. {@code dryRun} only counts.
+     * POST /api/drive/images/cache-headers?prefix=card-render/&after=&limit=200&dryRun=true
      */
     @PreAuthorize("hasAuthority('manage_cards')")
-    @PostMapping("/cards/cache-headers")
-    public ResponseEntity<?> refreshCacheHeaders(@RequestParam(defaultValue = "0") int offset, @RequestParam(defaultValue = "100") int limit) {
-        List<String> ids = driveCardRepository.findAll().stream().map(DriveCard::getId).sorted().toList();
-        List<String> page = ids.subList(Math.min(offset, ids.size()), Math.min(offset + Math.max(1, limit), ids.size()));
+    @PostMapping("/images/cache-headers")
+    public ResponseEntity<?> refreshCacheHeaders(@RequestParam String prefix, @RequestParam(required = false) String after,
+                                                 @RequestParam(defaultValue = "200") int limit,
+                                                 @RequestParam(defaultValue = "true") boolean dryRun) {
+        if (!CACHED_PREFIXES.contains(prefix)) return ResponseEntity.badRequest().body(Map.of("error", "prefix must be one of " + CACHED_PREFIXES));
+        List<String> page = r2Service.list(prefix, after, Math.max(1, Math.min(limit, 1000)));
         int updated = 0;
         List<String> failed = new ArrayList<>();
-        for (String id : page) {
+        for (String key : page) {
             try {
-                r2Service.setCacheControl(id);
-                updated++;
+                if (dryRun) continue;
+                if (r2Service.ensureCacheControl(key)) updated++;
             } catch (Exception e) {
-                failed.add(id);
+                failed.add(key);
             }
         }
-        int next = offset + page.size();
-        return ResponseEntity.ok(Map.of("updated", updated, "failed", failed, "next", next, "total", ids.size(), "done", next >= ids.size()));
+        String next = page.isEmpty() ? after : page.get(page.size() - 1);
+        return ResponseEntity.ok(Map.of("seen", page.size(), "updated", updated, "failed", failed, "next", next == null ? "" : next,
+                "done", page.size() < Math.max(1, Math.min(limit, 1000)), "dryRun", dryRun));
     }
 
+    /**
+     * Delete a drive card's record (and its Drive file's image in R2, when it has one).
+     * DELETE /api/drive/cards/db/{id}
+     */
     @PreAuthorize("hasAuthority('manage_cards')")
     @DeleteMapping("/cards/db/{id}")
     public ResponseEntity<?> deleteCard(@PathVariable String id) {
@@ -161,10 +169,10 @@ public class DriveController {
         if (card == null)
             return ResponseEntity.notFound().build();
         // A card made in the editor has no image of its own in R2 (its render lives with the card). A Drive image that
-        // cannot be removed from R2 (no R2 locally) stays there unused: the record goes anyway
+        // cannot be removed from R2 stays there unused: the record goes anyway
         if (!card.fromWeb()) {
             try {
-                r2Service.delete(id);
+                r2Service.delete("cards/" + id + ".jpg");
             } catch (RuntimeException e) {
                 log.warn("Could not delete the R2 image of {}: {}", id, e.getMessage());
             }
@@ -175,8 +183,8 @@ public class DriveController {
     }
 
     /**
-     * Proxies a card image from R2 through the API so the browser can load it
-     * without CORS restrictions (e.g. for canvas/PDF generation).
+     * Proxies a card's image (the picture it shows: the editor's render, or its Drive file) through the API, for whoever
+     * needs its bytes from the site's own origin.
      * GET /api/drive/cards/db/{id}/image
      */
     @GetMapping("/cards/db/{id}/image")
@@ -185,9 +193,11 @@ public class DriveController {
         if (card == null || TestCards.hidden(card.getEdition(), auth) || hiddenEditions.hidden(card.getEdition(), card.getSubEdition(), auth))
             return ResponseEntity.notFound().build();
         try {
-            byte[] data = r2Service.getImage(id);
+            String key = card.imageKey();
+            if (key == null) return ResponseEntity.notFound().build();
+            byte[] data = r2Service.get(key);
             return ResponseEntity.ok()
-                    .contentType(MediaType.IMAGE_JPEG)
+                    .contentType(key.endsWith(".png") ? MediaType.IMAGE_PNG : MediaType.IMAGE_JPEG)
                     .body(data);
         } catch (Exception e) {
             log.error("Failed to proxy image for card {}", id, e);

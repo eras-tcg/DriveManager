@@ -1,6 +1,8 @@
 package com.drive.drive_manager.dto;
 
+import com.drive.drive_manager.service.PublicImages;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -95,5 +97,23 @@ public class Card {
         if (altArts != null && !altArts.isEmpty()) return altArts;
         if (altImage != null && !altImage.isBlank()) return List.of(new AltArt(LEGACY_ART_ID, altImage, null, null));
         return List.of();
+    }
+
+    /** The finished card's public address (straight from R2, versioned by its key); null without a render. */
+    @JsonProperty(value = "renderUrl", access = JsonProperty.Access.READ_ONLY)
+    public String getRenderUrl() {
+        return PublicImages.url(renderKey);
+    }
+
+    /** Where the card shines, its public address; null without one. */
+    @JsonProperty(value = "shineUrl", access = JsonProperty.Access.READ_ONLY)
+    public String getShineUrl() {
+        return PublicImages.url(shineKey);
+    }
+
+    /** Its creature's cut-out, its public address; null without one. */
+    @JsonProperty(value = "creatureUrl", access = JsonProperty.Access.READ_ONLY)
+    public String getCreatureUrl() {
+        return PublicImages.url(creatureKey);
     }
 }
