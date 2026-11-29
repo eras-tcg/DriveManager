@@ -70,6 +70,8 @@ object Chain {
             } else if (chain.isEmpty() && !room.pendingEvents.isEmpty()) {
                 queueTriggers(room)
             } else if (!resolving && !room.triggerQueue.isEmpty() && canJoinNow(room)) {
+                // The end phase with delayed effects pending: who applies one, or opens the chain of the regular ones
+                if (room.chain.isEmpty() && TurnRules.endPhaseChoice(room)) continue
                 activateNext(room)
             } else if (!chain.isEmpty()) {
                 if (offerPriority(room)) return
@@ -378,7 +380,9 @@ object Chain {
      */
     @JvmStatic
     fun joinable(room: GameRoom, e: PendingEffect): Boolean {
-        return room.chain.isEmpty() || (!e.delayed && room.chain.none { it.delayed })
+        // The chain of the regular effects is being opened (TurnRules.endPhaseChoice): no delayed one in it
+        if (room.chain.isEmpty()) return !(e.delayed && room.usedThisTurn.contains(TurnRules.END_PHASE_REGULARS))
+        return !e.delayed && room.chain.none { it.delayed }
     }
 
     /**
@@ -553,7 +557,12 @@ object Chain {
         Limit.take(script.limit, room.usedThisTurn, usageKey(effect, script))
         effect.link = room.chain.size + 1
         // The end phase: something was chained in this round, so another round follows (TurnRules.endPhaseOver)
-        if ("END_PHASE" == room.currentPhase) room.usedThisTurn.add(TurnRules.END_PHASE_CHAINED)
+        if ("END_PHASE" == room.currentPhase) {
+            room.usedThisTurn.add(TurnRules.END_PHASE_CHAINED)
+            // Something is done: the turn player chooses first again, and nobody has passed (TurnRules.endPhaseChoice)
+            room.usedThisTurn.removeAll { it.startsWith(TurnRules.END_PHASE_PASSED) || it == TurnRules.END_PHASE_FORCED }
+            if (!effect.delayed) room.usedThisTurn.remove(TurnRules.END_PHASE_REGULARS)
+        }
         val data = frozenMapOf<String, Any?>("label", effect.label, "link", effect.link, "sourceId", effect.sourceInstanceId,
             "sourceName", effect.sourceName, "scriptId", effect.scriptId)
         // A delayed effect (the rest of an earlier one, "al final del turno: …"): said so, for the board's clock and the history
