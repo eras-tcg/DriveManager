@@ -4,7 +4,7 @@
     "id" : "veleaf:turno-aliado",
     "moment" : "ON_EVENT",
     "label" : "Turno Aliado",
-    "text" : "Si esta carta sube a la línea frontal: esta carta puede invocar por Evolución una criatura en tu mano reduciendo el coste especial en 1. Si lo haces: roba 1 carta.",
+    "text" : "Si esta carta se mueve a la línea frontal: esta carta puede invocar por Evolución una criatura en tu mano reduciendo el coste especial en 1. Si lo haces: roba 1 carta.",
     "steps" : [ {
       "type" : "Do",
       "action" : {

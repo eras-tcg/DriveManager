@@ -407,12 +407,18 @@ class E12NewCardsTest extends CardBatchSupport {
     // ------------------------------------------------------------------ Rojo
 
     @Test
-    void filoLegionarioSummonedByEffectGainsThreeAndCeleridadUntilTheEndOfTheOpponentsTurn() {
+    void filoLegionarioSummonedByEffectGainsThreeUntilTheEndOfTheOpponentsTurnAndMayMoveToTheFrontLine() {
         CardSlot filo = creature("fl", "Filo Legionario", 1, 1, "R", 3, "legionario");
-        summonByEffectToFront(filo);
-        drain();
+        summonByEffect(filo, false);
+        assertThat(EffectEngine.inFrontLine(filo)).isFalse();
+        // Its effect (and "¿Mueves Filo Legionario…?") is answered with the card: it moves when it resolves (Celeridad removed 2026-11-29)
+        for (int i = 0; i < 10 && room.getPrompt() != null; i++) {
+            Prompt p = room.getPrompt();
+            if (p.getValidIds().contains("fl")) answer(p, "fl");
+            else answer(p);
+        }
+        assertThat(EffectEngine.inFrontLine(filo)).isTrue();
         assertThat(EffectEngine.strength(filo)).isEqualTo(6);
-        assertThat(EffectEngine.keywords(filo)).contains("Celeridad");
         TurnActions.passTurn(room, "host");
         drain();
         assertThat(EffectEngine.strength(filo)).isEqualTo(6);
@@ -420,6 +426,16 @@ class E12NewCardsTest extends CardBatchSupport {
         drain();
         assertThat(EffectEngine.strength(filo)).isEqualTo(3);
         assertThat(EffectEngine.keywords(filo)).doesNotContain("Celeridad");
+    }
+
+    @Test
+    void filoLegionarioNormallySummonedDoesNotMove() {
+        CardSlot filo = creature("fl", "Filo Legionario", 1, 1, "R", 3, "legionario");
+        summon(filo);
+        assertThat(room.getPrompt() == null || !room.getPrompt().getValidIds().contains("fl")).isTrue();
+        drain();
+        assertThat(EffectEngine.inFrontLine(filo)).isFalse();
+        assertThat(EffectEngine.strength(filo)).isEqualTo(3);
     }
 
     @Test

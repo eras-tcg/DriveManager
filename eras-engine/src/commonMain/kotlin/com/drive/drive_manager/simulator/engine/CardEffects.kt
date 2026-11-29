@@ -5,7 +5,6 @@ import kotlin.jvm.JvmStatic
 import kotlin.jvm.JvmField
 import kotlin.jvm.JvmRecord
 import kotlin.math.max
-import com.drive.drive_manager.simulator.engine.Compose.moveSelfToFront
 import com.drive.drive_manager.simulator.engine.Condition.*
 import com.drive.drive_manager.simulator.engine.CostModifiers.CostModifier
 import com.drive.drive_manager.simulator.engine.EffectScript.Limit
@@ -39,13 +38,11 @@ object CardEffects {
     private val FORMATION: MutableMap<String, FormationEffects> = HashMap()
 
     /**
-     * Keyword abilities with an effect the engine runs ("Celeridad"). Others (Provocar, Letalidad…) are combat rules; Asalto modifies the
-     * summon itself (Summons.offerAssault).
+     * Keyword abilities with an effect the engine runs ("Agrupar 1"). Others (Provocar, Letalidad…) are combat rules; Asalto modifies the
+     * summon itself (Summons.offerAssault). Celeridad no longer exists (designer 2026-11-29): each card says "puedes mover esta carta a
+     * tu línea frontal" in its own file.
      */
     private val KEYWORDS: Map<String, EffectScript> = frozenMapOf(
-        "celeridad", EffectScript("kw:celeridad", Moment.ON_SUMMON, false, "Celeridad",
-            "Puede subir a tu línea frontal.", frozenListOf(moveSelfToFront()))
-            .`when`(Condition.not(Condition.inFrontLine())),
         "agrupar 1", EffectScript("kw:agrupar", Moment.ON_ATTACK, false, "Agrupar 1",
             "Si esta carta declara ataque: puedes agotar 1 aliado para que esta carta, durante el ataque, gane su fuerza e inflija daño 1 vez " +
                     "extra en caso de hacerlo.", frozenListOf<EffectStep>(GroupUp(1))))
@@ -218,7 +215,7 @@ object CardEffects {
 
     /** Keyword abilities the engine applies (combat rules, KEYWORDS, Asalto); the rest are played by hand. */
     @JvmField
-    val ENGINE_KEYWORDS: Set<String> = frozenSetOf("Provocar", "Enfrentar", "Celeridad", "Asalto", "Furia", "Reactivar",
+    val ENGINE_KEYWORDS: Set<String> = frozenSetOf("Provocar", "Enfrentar", "Asalto", "Furia", "Reactivar",
         "Letalidad", "Imbloqueable", "Perforante", "Alcance", "Protección", "Agrupar", "Golpe rápido")
 
     private val TRAILING_NUMBER = Platform.regex("\\s*\\d+$")

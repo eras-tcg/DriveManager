@@ -206,6 +206,9 @@ class DestructionTest {
 
         host.getHand().add(card("caz", "Cazador De Bestias", 3, 3, "P"));
         Summons.normalSummon(room, "host", "caz", 50.0, 70.0);
+        // Its "puedes mover esta carta a tu línea frontal" (optional) is offered first: declined
+        assertThat(room.getPrompt().getCardLabels()).containsEntry("caz", "En Invocación");
+        Answers.answer(room, "host", room.getPrompt().getId(), List.of(), List.of());
         assertThat(host.getHand()).hasSize(3);
         assertThat(room.getPrompt().getMin()).isEqualTo(2);
     }

@@ -5,7 +5,7 @@
       "id" : "nefilia:en-invocacion",
       "moment" : "ON_SUMMON",
       "label" : "En Invocación por efecto",
-      "text" : "Celeridad: puede subir a tu línea frontal.",
+      "text" : "Puedes mover esta carta a tu línea frontal.",
       "steps" : [
         {
           "type" : "Do",
@@ -128,10 +128,10 @@
     ]
   },
   "requirement" : {
-    "summoner": {
-      "level": 3,
-      "filter": {
-        "classes": [
+    "summoner" : {
+      "level" : 3,
+      "filter" : {
+        "classes" : [
           "dragón",
           "fauna"
         ]

@@ -6,7 +6,7 @@
       "moment": "ON_SUMMON",
       "mandatory": true,
       "label": "En Invocación por efecto",
-      "text": "Esta carta gana fuerza 3 y Celeridad hasta el final del turno oponente.",
+      "text": "Esta carta gana fuerza 3 hasta el final del turno oponente y puedes moverla a tu línea frontal.",
       "steps": [
         {
           "type": "Do",
@@ -34,25 +34,30 @@
           }
         },
         {
+          "type": "MayDo",
+          "question": "¿Mueves Filo Legionario a tu línea frontal?",
+          "covers": 1
+        },
+        {
           "type": "Do",
           "action": {
-            "type": "Modify",
+            "type": "Move",
             "cards": {
-              "zones": "subjectOrSelf",
+              "zones": "backLine",
               "owner": "YOU",
               "filter": {},
               "min": {
-                "type": "Fixed"
+                "type": "Fixed",
+                "value": 1
               },
               "max": {
                 "type": "Fixed",
-                "value": 2147483647
+                "value": 1
               },
               "self": "ANY",
-              "mode": "ALL"
+              "mode": "SELF"
             },
-            "keyword": "Celeridad",
-            "until": "NEXT_TURN"
+            "to": "frontLine"
           }
         }
       ],

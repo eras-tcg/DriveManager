@@ -171,17 +171,17 @@ class LocalMatchTest {
          */
         val EXPECTED_WITH_LINKS = mapOf(
             "st1-st1-1-easy" to "3c2fc659f87baf3c",
-            "st2-st3-2-easy" to "550598d5aeaee871",
-            "st4-st1-3-easy" to "6359ca878086b86d",
-            "st3-st4-5-normal" to "47de795c8da267ff",
+            "st2-st3-2-easy" to "756ed5e270de2057",
+            "st4-st1-3-easy" to "e2c18a57b4603830",
+            "st3-st4-5-normal" to "1634ef190f6ea9b6",
         )
 
         /** Taken on the JVM; JavaScript must give the same. */
         val EXPECTED = mapOf(
             "st1-st1-1-easy" to "08556a4ef3a011bd",
-            "st2-st3-2-easy" to "cd2c80206efb646a",
-            "st4-st1-3-easy" to "da1980ae24554fcb",
-            "st3-st4-5-normal" to "b151f6b45d64bc63",
+            "st2-st3-2-easy" to "d06617a0f4a2f4bf",
+            "st4-st1-3-easy" to "c761ab19215ff3d4",
+            "st3-st4-5-normal" to "cc2fffdd1dbaf1fa",
         )
     }
 }

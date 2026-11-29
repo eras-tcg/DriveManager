@@ -72,7 +72,7 @@ class St3IntegrationTest {
         }
         assertThat(slot("Hong").getKeywords()).containsExactly("Letalidad 1");
         assertThat(slot("Bajmut Pútrido").getKeywords()).containsExactly("Imbloqueable");
-        assertThat(CardEffects.of(slot("Cazador De Bestias"))).extracting(EffectScript::id).contains("kw:celeridad");
+        assertThat(CardEffects.of(slot("Cazador De Bestias"))).extracting(EffectScript::id).contains("cazador-de-bestias:mover-a-linea-frontal");
         CardSlot mawser = slot("Mawser");
         assertThat(mawser.getSpecialCost()).isEqualTo(3);
         assertThat(mawser.getRequirement()).contains("sumen 6");
