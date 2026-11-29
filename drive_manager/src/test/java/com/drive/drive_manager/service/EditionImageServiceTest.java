@@ -31,12 +31,12 @@ class EditionImageServiceTest {
         EditionMetadataRepository repo = mock(EditionMetadataRepository.class);
         store = mock(CardArtStore.class);
         service = new EditionImageService(repo, store);
+        PublicImages.setBase("https://pub.r2.dev");
         edition = new EditionMetadata();
         edition.setEditionId("ST2");
         edition.setEditionImage("https://pub.r2.dev/editions/ST2.jpg");
         when(repo.findById("ST2")).thenReturn(Optional.of(edition));
         when(repo.save(any(EditionMetadata.class))).thenAnswer(call -> call.getArgument(0));
-        when(store.publicUrl(anyString(), anyString())).thenAnswer(call -> "https://pub.r2.dev/" + call.getArgument(0));
     }
 
     @Test
@@ -44,6 +44,8 @@ class EditionImageServiceTest {
         service.set("ST2", JPG);
         String first = edition.getEditionImage();
         assertThat(first).matches("https://pub[.]r2[.]dev/editions/ST2-[0-9]+[.]jpeg");
+        // The edition keeps the key; it is read as the public address
+        assertThat(edition.getEditionImageKey()).matches("editions/ST2-[0-9]+[.]jpeg");
         // The cover from Drive (editions/ST2.jpg) is left where it is
         verify(store, never()).delete(anyString());
 
@@ -58,9 +60,14 @@ class EditionImageServiceTest {
     void onlyImagesAndOwnFilesAreHandled() {
         assertThatThrownBy(() -> service.set("ST2", new byte[]{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12}))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThat(service.get("../cards/x.jpeg")).isEmpty();
-        assertThat(EditionImageService.ownFile("https://x/editions/ST2-12.png", "ST2")).contains("ST2-12.png");
-        assertThat(EditionImageService.ownFile("https://x/editions/ST2.jpg", "ST2")).isEmpty();
-        assertThat(EditionImageService.ownFile("https://x/editions/ST21-12.png", "ST2")).isEmpty();
+        assertThat(service.publicUrl("../cards/x.jpeg")).isEmpty();
+        assertThat(service.publicUrl("ST2-12.png")).contains("https://pub.r2.dev/editions/ST2-12.png");
+        assertThat(EditionImageService.ownFile("editions/ST2-12.png", "ST2")).contains("ST2-12.png");
+        assertThat(EditionImageService.ownFile("https://pub.r2.dev/editions/ST2-12.png?v=1", "ST2")).contains("ST2-12.png");
+        assertThat(EditionImageService.ownFile("/api/drive/editions/image/ST2-12.png", "ST2")).contains("ST2-12.png");
+        assertThat(EditionImageService.ownFile("editions/ST2.jpg", "ST2")).isEmpty();
+        assertThat(EditionImageService.ownFile("editions/ST21-12.png", "ST2")).isEmpty();
+        // An image from elsewhere is never deleted
+        assertThat(EditionImageService.ownFile("https://x/editions/ST2-12.png", "ST2")).isEmpty();
     }
 }

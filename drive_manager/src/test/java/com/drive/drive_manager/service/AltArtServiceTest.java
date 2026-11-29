@@ -38,7 +38,7 @@ class AltArtServiceTest {
         r2 = mock(R2Service.class);
         cards = mock(CardRepository.class);
         service = new AltArtService(r2, cards);
-        ReflectionTestUtils.setField(service, "publicUrl", "https://cdn.example/");
+        PublicImages.setBase("https://cdn.example/");
         titan = new Card();
         titan.setId("m1");
         titan.setCardName("Titanobrachios");
@@ -54,8 +54,10 @@ class AltArtServiceTest {
         AltArt art = saved.getAltArts().get(0);
         assertThat(art.getId()).matches("[a-z0-9]{6}");
         assertThat(art.getOdds()).isNull();
-        verify(r2).uploadRaw(eq("cards-alt/m1-" + art.getId() + ".jpg"), any(InputStream.class), anyLong());
-        assertThat(art.getUrl()).startsWith("https://cdn.example/cards-alt/m1-" + art.getId() + ".jpg?v=");
+        // A key of its own version, kept as the key and read as its public address
+        assertThat(art.getKey()).matches("cards-alt/m1/" + art.getId() + "-[0-9]+[.]jpg");
+        verify(r2).put(eq(art.getKey()), any(byte[].class), eq("image/jpeg"));
+        assertThat(art.getUrl()).isEqualTo("https://cdn.example/" + art.getKey());
         // The rest of the card is untouched
         assertThat(saved.getCardName()).isEqualTo("Titanobrachios");
     }
@@ -86,14 +88,20 @@ class AltArtServiceTest {
 
         // Its image keeps the key it had
         service.remove("m1", "0");
-        verify(r2).deleteRaw("cards-alt/m1.jpg");
+        verify(r2).delete("cards-alt/m1.jpg");
         assertThat(titan.getAltArts()).hasSize(1);
     }
 
     @Test
     void replacingAnArtKeepsItsIdAndOdds() throws Exception {
-        String id = service.add("m1", png(10, 10), 0.01).orElseThrow().getAltArts().get(0).getId();
+        AltArt first = service.add("m1", png(10, 10), 0.01).orElseThrow().getAltArts().get(0);
+        String id = first.getId();
+        String before = first.getKey();
+        Thread.sleep(2);
         Card saved = service.replace("m1", id, png(20, 20)).orElseThrow();
+        // A new key for the new image; the old one is deleted
+        assertThat(saved.getAltArts().get(0).getKey()).isNotEqualTo(before);
+        verify(r2).delete(before);
         assertThat(saved.getAltArts()).hasSize(1);
         assertThat(saved.getAltArts().get(0).getId()).isEqualTo(id);
         assertThat(saved.getAltArts().get(0).getOdds()).isEqualTo(0.01);
@@ -126,7 +134,7 @@ class AltArtServiceTest {
     void aFileThatIsNoImageOrBadOddsAreRefusedAndNothingIsStored() {
         assertThatThrownBy(() -> service.add("m1", new byte[]{1, 2, 3}, null)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> service.add("m1", new byte[]{1, 2, 3}, -0.1)).isInstanceOf(IllegalArgumentException.class);
-        verify(r2, never()).uploadRaw(anyString(), any(InputStream.class), anyLong());
+        verify(r2, never()).put(anyString(), any(byte[].class), anyString());
         verify(cards, never()).save(any(Card.class));
     }
 
@@ -135,10 +143,11 @@ class AltArtServiceTest {
         service.add("m1", png(10, 10), null);
         Card two = service.add("m1", png(10, 10), null).orElseThrow();
         String gone = two.getAltArts().get(0).getId();
+        String goneKey = two.getAltArts().get(0).getKey();
         String kept = two.getAltArts().get(1).getId();
 
         Card saved = service.remove("m1", gone).orElseThrow();
-        verify(r2).deleteRaw("cards-alt/m1-" + gone + ".jpg");
+        verify(r2).delete(goneKey);
         assertThat(saved.getAltArts()).extracting(AltArt::getId).containsExactly(kept);
         assertThat(service.remove("m1", "nope")).isEmpty();
     }
@@ -148,7 +157,7 @@ class AltArtServiceTest {
         when(cards.findById("nope")).thenReturn(Optional.empty());
         assertThat(service.add("nope", png(10, 10), null)).isEmpty();
         assertThat(service.remove("nope", "a")).isEmpty();
-        verify(r2, never()).deleteRaw(anyString());
+        verify(r2, never()).delete(anyString());
     }
 
     private static byte[] png(int width, int height) throws Exception {

@@ -1,6 +1,5 @@
 package com.drive.drive_manager.dto;
 
-import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -11,16 +10,37 @@ import lombok.NoArgsConstructor;
  */
 @Data
 @NoArgsConstructor
-@AllArgsConstructor
 public class AltArt {
 
     /** Short id, kept in the collection's keys ("alt-" + id + "-" + finish): letters and digits only. */
     private String id;
+    /** Its image: the key in R2 (AltArtService), kept as a key and read and written as its public address. */
     private String url;
     private Double odds;
     private String name;
 
     public AltArt(String id, String url, Double odds) {
         this(id, url, odds, null);
+    }
+
+    public AltArt(String id, String url, Double odds, String name) {
+        this.id = id;
+        this.url = com.drive.drive_manager.service.PublicImages.key(url);
+        this.odds = odds;
+        this.name = name;
+    }
+
+    public String getUrl() {
+        return com.drive.drive_manager.service.PublicImages.url(url);
+    }
+
+    public void setUrl(String url) {
+        this.url = com.drive.drive_manager.service.PublicImages.key(url);
+    }
+
+    /** The image as kept: its key in R2 (or an address saved before keys). */
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    public String getKey() {
+        return url;
     }
 }

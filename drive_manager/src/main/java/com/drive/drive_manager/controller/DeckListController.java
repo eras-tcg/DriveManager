@@ -43,6 +43,18 @@ public class DeckListController {
     /** Longest deck name accepted on create, or on an edit that changes the name (older, longer names are kept). */
     public static final int MAX_NAME_LENGTH = 30;
 
+    /** Each deck answered shows its cover card's current image (absent in unit tests: covers as saved). */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.drive.drive_manager.service.DeckCovers covers;
+
+    @SuppressWarnings("unchecked")
+    private <T> T covered(T decks) {
+        if (covers == null) return decks;
+        if (decks instanceof DeckList d) covers.fill(d);
+        else if (decks instanceof java.util.Collection<?> c) covers.fill((java.util.Collection<DeckList>) c);
+        return decks;
+    }
+
     public DeckListController(DeckListRepository repo, ProgressionService progression, ActivityLogService activity,
                               DeckBoxRepository deckBoxes, TestCards testCards) {
         this.repo = repo;
@@ -61,12 +73,12 @@ public class DeckListController {
         if (!publicDecks && userId != null && !userId.isBlank()) {
             List<DeckList> decks = repo.findByUserId(userId);
             if (userId.equals(callerId(auth))) {
-                return ResponseEntity.ok(decks);
+                return ResponseEntity.ok(covered(decks));
             }
-            return ResponseEntity.ok(decks.stream().filter(deck -> !deck.isPrivateDeck() && !hidden(deck.getCards(), auth)).toList());
+            return ResponseEntity.ok(covered(decks.stream().filter(deck -> !deck.isPrivateDeck() && !hidden(deck.getCards(), auth)).toList()));
         }
         // A deck with cards in testing is shown only to who may see them
-        return ResponseEntity.ok(repo.findPublicDecks().stream().filter(deck -> !hidden(deck.getCards(), auth)).toList());
+        return ResponseEntity.ok(covered(repo.findPublicDecks().stream().filter(deck -> !hidden(deck.getCards(), auth)).toList()));
     }
 
     @GetMapping("/{id}")
@@ -75,6 +87,7 @@ public class DeckListController {
         return repo.findById(id)
                 .filter(deck -> !deck.isPrivateDeck() || deck.getUserId() != null && deck.getUserId().equals(callerId(auth)))
                 .filter(deck -> deck.getUserId() != null && deck.getUserId().equals(callerId(auth)) || !hidden(deck.getCards(), auth))
+                .map(this::covered)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
@@ -103,7 +116,7 @@ public class DeckListController {
         // A new deck (not an edit) counts for the "Arma tu mazo" step
         progression.record(callerId, ProgressionRules.DECK_SAVED, 1);
         activity.record(callerId, ActivityLogService.DECK_CREATE, deckDetail(saved));
-        return ResponseEntity.ok(saved);
+        return ResponseEntity.ok(covered(saved));
     }
 
     @PreAuthorize("hasAuthority('manage_decks')")
@@ -138,7 +151,7 @@ public class DeckListController {
         body.setSystemOrder(existing.get().getSystemOrder());
         DeckList saved = repo.save(body);
         activity.record(callerId, ActivityLogService.DECK_UPDATE, deckDetail(saved));
-        return ResponseEntity.ok(saved);
+        return ResponseEntity.ok(covered(saved));
     }
 
     /** A simulator administrator sets a deck aside for the bot to play in ranked Modo solo ({"botDeck": true}), or not. */
@@ -150,7 +163,7 @@ public class DeckListController {
         DeckList deck = existing.get();
         if (!deck.isSystemDeck()) return ResponseEntity.badRequest().body(Map.of("error", "El bot solo juega mazos del sistema"));
         deck.setBotDeck(Boolean.TRUE.equals(body.get("botDeck")));
-        return ResponseEntity.ok(repo.save(deck));
+        return ResponseEntity.ok(covered(repo.save(deck)));
     }
 
     @PreAuthorize("hasAuthority('manage_decks')")
