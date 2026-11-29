@@ -83,6 +83,7 @@ object ShallowCopy {
         c.disconnectedAt = o.disconnectedAt
         c.deckId = o.deckId
         c.deckName = o.deckName
+        c.deckImage = o.deckImage
         c.starterCardId = o.starterCardId
         c.ready = o.ready
         c.skipOptional = o.skipOptional

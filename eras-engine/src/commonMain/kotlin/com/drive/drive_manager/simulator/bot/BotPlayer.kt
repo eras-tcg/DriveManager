@@ -51,7 +51,7 @@ open class BotPlayer {
             GameRoom.RoomStatus.WAITING -> if (self.deckId != null && self.starterCardId != null && !self.ready)
                 untried(action(ActionType.SET_READY, frozenMapOf<String, Any?>("ready", true))) else null
             GameRoom.RoomStatus.SELECTING_STARTER -> if ((room.starterSelections as Map<String?, String>).containsKey(me)) null
-                else self.deck.firstOrNull { it.starter }
+                else (self.deck.firstOrNull { it.starter && it.cardId == self.starterCardId } ?: self.deck.firstOrNull { it.starter })
                     ?.let { c -> untried(action(ActionType.SELECT_STARTER, frozenMapOf<String, Any?>("instanceId", c.instanceId))) }
             GameRoom.RoomStatus.MULLIGAN -> if ((room.mulliganReady as Set<String?>).contains(me)) null else untried(action("CONFIRM_MULLIGAN",
                 frozenMapOf<String, Any?>("toBottom", mulligan(room, self, ArrayList(self.deck.subList(0, min(5, self.deck.size)))))))

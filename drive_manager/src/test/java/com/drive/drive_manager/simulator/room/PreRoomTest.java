@@ -33,8 +33,7 @@ class PreRoomTest {
     }
 
     @Test
-    void bothReadyStartsAtTheMulliganWithTheChosenStartersAndFirstPlayer() {
-        assertThat(service.applyAction(room.getRoomId(), "host", action("SET_STARTER", Map.of("cardId", "starter-b"))).getError()).isNull();
+    void withSeveralIniciadoresEachChoosesTheirStarterInTheGameThenTheMulligan() {
         assertThat(service.applyAction(room.getRoomId(), "guest", action("SET_FIRST_PLAYER", Map.of("choice", "guest"))).getError())
                 .contains("dueño");
         service.applyAction(room.getRoomId(), "host", action("SET_FIRST_PLAYER", Map.of("choice", "guest")));
@@ -42,12 +41,38 @@ class PreRoomTest {
         assertThat(room.getStatus()).isEqualTo(GameRoom.RoomStatus.WAITING);
         service.applyAction(room.getRoomId(), "guest", action("SET_READY", Map.of("ready", true)));
 
-        assertThat(room.getStatus()).isEqualTo(GameRoom.RoomStatus.MULLIGAN);
+        // In the game, before the mulligan: both decks have two Iniciadores
+        assertThat(room.getStatus()).isEqualTo(GameRoom.RoomStatus.SELECTING_STARTER);
         assertThat(room.getCurrentTurnUserId()).isEqualTo("guest");
-        // Rule 3.0.2: each starter set aside and revealed, out of the table
+        assertThat(room.getPlayer("host").getStarterAside()).isNull();
+        assertThat(service.applyAction(room.getRoomId(), "host", action("SELECT_STARTER", Map.of("cardId", "plain"))).getError())
+                .isNotNull();
+        assertThat(service.applyAction(room.getRoomId(), "host", action("SELECT_STARTER", Map.of("cardId", "starter-b"))).getError()).isNull();
+        // The host's choice is out of the guest's sight until both chose (rule 3.0.2: revealed together)
+        assertThat(StateMask.forViewer(GameStateUpdate.from(room, "X", "host"), "guest", false).getPlayers().get("host").getStarterAside())
+                .isNull();
+        assertThat(service.applyAction(room.getRoomId(), "host", action("SELECT_STARTER", Map.of("cardId", "starter-a"))).getError())
+                .contains("Ya elegiste");
+        service.applyAction(room.getRoomId(), "guest", action("SELECT_STARTER", Map.of("cardId", "starter-a")));
+
+        assertThat(room.getStatus()).isEqualTo(GameRoom.RoomStatus.MULLIGAN);
+        // Rule 3.0.2: each starter set aside and revealed, out of the table and out of the deck
         assertThat(room.getPlayer("host").getField()).isEmpty();
         assertThat(room.getPlayer("guest").getField()).isEmpty();
         assertThat(room.getPlayer("host").getStarterAside().getCardId()).isEqualTo("starter-b");
+        assertThat(room.getPlayer("guest").getStarterAside().getCardId()).isEqualTo("starter-a");
+        assertThat(room.getPlayer("host").getDeck()).extracting(CardSlot::getCardId).doesNotContain("starter-b").contains("starter-a");
+        assertThat(StateMask.forViewer(GameStateUpdate.from(room, "X", "guest"), "guest", false).getPlayers().get("host").getStarterAside()
+                .getCardId()).isEqualTo("starter-b");
+    }
+
+    @Test
+    void aDeckWithOneIniciadorSetsItAsideByItselfAndTheGameGoesStraightToTheMulligan() {
+        for (PlayerState p : room.getPlayers().values()) p.getDeck().removeIf(c -> "starter-b".equals(c.getCardId()));
+        service.applyAction(room.getRoomId(), "host", action("SET_READY", Map.of("ready", true)));
+        service.applyAction(room.getRoomId(), "guest", action("SET_READY", Map.of("ready", true)));
+        assertThat(room.getStatus()).isEqualTo(GameRoom.RoomStatus.MULLIGAN);
+        assertThat(room.getPlayer("host").getStarterAside().getCardId()).isEqualTo("starter-a");
         assertThat(room.getPlayer("guest").getStarterAside().getCardId()).isEqualTo("starter-a");
     }
 
@@ -55,6 +80,8 @@ class PreRoomTest {
     void theStartersStayAsideAndInSightOfBothUntilBothKeepTheirHandThenJoinTheHands() {
         service.applyAction(room.getRoomId(), "host", action("SET_READY", Map.of("ready", true)));
         service.applyAction(room.getRoomId(), "guest", action("SET_READY", Map.of("ready", true)));
+        service.applyAction(room.getRoomId(), "host", action("SELECT_STARTER", Map.of("cardId", "starter-a")));
+        service.applyAction(room.getRoomId(), "guest", action("SELECT_STARTER", Map.of("cardId", "starter-a")));
         String hostStarter = room.getPlayer("host").getStarterAside().getInstanceId();
 
         // Each sees the other's starter while choosing

@@ -51,7 +51,7 @@ public final class SimulatorJson {
     /**
      * A player: when they lost the connection (the server's to know), and the Enlace bookkeeping of what entered the Línea frontal.
      * Their formations only when they have some (a game without Enlace sends what it always sent), "Opcionales en Auto"
-     * only when it is on, their card back only when they chose one, and their starter set aside only during the mulligan.
+     * only when it is on, their card back only when they chose one, their starter set aside only during the mulligan, and their deck's cover only when it has one.
      */
     @JacksonMixin(PlayerState.class)
     abstract static class PlayerStateJson {
@@ -62,6 +62,7 @@ public final class SimulatorJson {
         @JsonInclude(JsonInclude.Include.NON_DEFAULT) Object formations;
         @JsonInclude(JsonInclude.Include.NON_NULL) Object cardBack;
         @JsonInclude(JsonInclude.Include.NON_NULL) Object starterAside;
+        @JsonInclude(JsonInclude.Include.NON_NULL) Object deckImage;
     }
 
     /** A card: the addresses of its alternative arts (only the one it shows travels); its Enlace properties only when it has them. */

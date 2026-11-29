@@ -75,8 +75,9 @@ object PreRoomActions {
     }
 
     /**
-     * Starts the game from the pre-room choices: who goes first (rule 3.0.1), each starter set aside and public
-     * (rule 3.0.2), decks shuffled; then the mulligan.
+     * Starts the game from the pre-room choices: who goes first (rule 3.0.1), then each starter set aside and public
+     * (rule 3.0.2). A deck with one Iniciador sets it aside at once; with several, its player chooses it in the game
+     * (SELECTING_STARTER, [handleSelectStarter]). Once every starter is aside the decks are shuffled: the mulligan.
      */
     @JvmStatic
     fun startFromPreRoom(room: GameRoom) {
@@ -102,14 +103,42 @@ object PreRoomActions {
         room.mulliganReady.clear()
         for (player in room.players.values) {
             player.ready = false
-            val starter = player.deck.firstOrNull { c -> c.starter && c.cardId!! == player.starterCardId }
-                    ?: player.deck.firstOrNull { it.starter }
-                    ?: continue
-            player.deck.remove(starter)
-            setAside(player, starter)
-            starterSelections(room)[player.userId] = starter.instanceId
+            val starters = player.deck.filter { it.starter }
+            // Only one Iniciador (in one or more copies): there is nothing to choose
+            if (starters.map { it.cardId }.distinct().size == 1) takeStarter(room, player, starters[0])
         }
+        room.status = GameRoom.RoomStatus.SELECTING_STARTER
+        toMulliganOnceChosen(room)
+    }
+
+    /**
+     * A game recorded before the starter was chosen in the game (no SELECT_STARTER in it): each starter still to choose is
+     * the one chosen in the pre-room then (`starterCardId`, its first copy), as the game started; then the mulligan.
+     */
+    @JvmStatic
+    fun setAsidePreRoomStarters(room: GameRoom) {
+        if (room.status != GameRoom.RoomStatus.SELECTING_STARTER) return
+        for (player in room.players.values) {
+            if (starterSelections(room).containsKey(player.userId)) continue
+            val starter = player.deck.firstOrNull { c -> c.starter && c.cardId == player.starterCardId }
+                    ?: player.deck.firstOrNull { it.starter } ?: continue
+            takeStarter(room, player, starter)
+        }
+        toMulliganOnceChosen(room)
+    }
+
+    /** The starter out of the deck, set aside: the player's choice. */
+    private fun takeStarter(room: GameRoom, player: PlayerState, starter: CardSlot) {
+        player.deck.remove(starter)
+        setAside(player, starter)
+        starterSelections(room)[player.userId] = starter.instanceId
+    }
+
+    /** Every player has their starter aside: the decks are shuffled and the mulligan starts. */
+    private fun toMulliganOnceChosen(room: GameRoom) {
+        if (room.starterSelections.size < room.players.size) return
         room.players.values.forEach { p -> GameRandom.shuffle(p.deck, room.random) }
+        room.mulliganReady.clear()
         room.status = GameRoom.RoomStatus.MULLIGAN
     }
 
@@ -144,23 +173,19 @@ object PreRoomActions {
     @JvmStatic
     fun handleSelectStarter(room: GameRoom, userId: String?, action: GameAction): GameStateUpdate {
         if (room.status != GameRoom.RoomStatus.SELECTING_STARTER)
-            return GameStateUpdate.error(room.roomId, "No estás en selección de starter")
+            return GameStateUpdate.error(room.roomId, "No estás eligiendo tu Iniciador")
         if (starterSelections(room).containsKey(userId))
-            return GameStateUpdate.error(room.roomId, "Ya seleccionaste tu starter")
+            return GameStateUpdate.error(room.roomId, "Ya elegiste tu Iniciador")
+        // By card (its first copy in the deck: the board offers one per card) or, as older boards sent it, by instance
+        val cardId = action.getString("cardId")
         val instanceId = action.getString("instanceId")
         val player = room.getPlayer(userId) ?: return GameStateUpdate.notInRoom(room)
         val starter = player.deck
-                .firstOrNull { c -> instanceId!! == c.instanceId }
+                .firstOrNull { c -> if (cardId != null) cardId == c.cardId && c.starter else instanceId == c.instanceId }
                 ?: return GameStateUpdate.error(room.roomId, SimMessages.CARD_NOT_FOUND)
-        if (!starter.starter) return GameStateUpdate.error(room.roomId, "Esa carta no es un starter válido")
-        player.deck.remove(starter)
-        setAside(player, starter)
-        starterSelections(room)[userId] = instanceId
-        if (room.starterSelections.size >= room.players.size) {
-            room.players.values.forEach { p -> GameRandom.shuffle(p.deck, room.random) }
-            room.mulliganReady.clear()
-            room.status = GameRoom.RoomStatus.MULLIGAN
-        }
+        if (!starter.starter) return GameStateUpdate.error(room.roomId, "Esa carta no es un Iniciador")
+        takeStarter(room, player, starter)
+        toMulliganOnceChosen(room)
         return GameStateUpdate.from(room, ActionType.SELECT_STARTER, userId)
     }
 

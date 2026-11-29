@@ -105,6 +105,8 @@ object UpdateJson {
         "connected" to bool(p.connected),
         "deck" to list(p.deck),
         "deckId" to str(p.deckId),
+        // Only when the deck has a cover (the server's NON_NULL)
+        p.deckImage?.let { "deckImage" to str(it) },
         "deckName" to str(p.deckName),
         "discardPile" to list(p.discardPile),
         "field" to list(p.field),

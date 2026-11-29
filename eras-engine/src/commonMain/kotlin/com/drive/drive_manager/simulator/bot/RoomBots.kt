@@ -136,6 +136,7 @@ object RoomBots {
         val pool = roster.poolDeck(room, bot.deckId)
         bot.deckId = null
         bot.deckName = null
+        bot.deckImage = null
         bot.deck = ArrayList()
         bot.originalDeck = ArrayList()
         bot.starterCardId = null
@@ -183,6 +184,7 @@ object RoomBots {
         bot.username = BotCatalog.nameOf(room.botLevel)
         bot.deckId = null
         bot.deckName = null
+        bot.deckImage = null
         bot.deck = ArrayList()
         bot.originalDeck = ArrayList()
         bot.starterCardId = null
@@ -201,6 +203,7 @@ object RoomBots {
         if (bot == null || bot.deckId != null && !room.ranked || room.ranked && room.botPoolDeck || owner.userId == BotSeat.BOT) return
         bot.deckId = owner.deckId
         bot.deckName = owner.deckName
+        bot.deckImage = owner.deckImage
         bot.deck = ArrayList(deck)
         bot.originalDeck = PreRoomActions.deepCopySlots(deck)
         bot.starterCardId = deck.firstOrNull { it.starter }?.cardId

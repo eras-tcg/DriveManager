@@ -126,9 +126,13 @@ class LocalMatchTest {
         match.send(LocalGames.body("SET_DECK", mapOf("deckId" to "deck-st2", "actAs" to "editor-rival")))
         val start = match.send(LocalGames.body("SET_READY", mapOf("ready" to true))).single()
         assertTrue(start.contains("\"event\":\"START_GAME\""), start)
-        // No bot: nothing moves by itself
+        // No bot: nothing moves by itself. ST1 has one Iniciador (set aside at once); ST2 several: the owner chooses it
         assertNull(match.step())
+        assertEquals(GameRoom.RoomStatus.SELECTING_STARTER, match.room.room.status)
+        val starter = match.room.room.players.getValue("editor-rival").deck.first { it.starter }.cardId!!
+        match.send(LocalGames.body("SELECT_STARTER", mapOf("cardId" to starter, "actAs" to "editor-rival")))
         assertEquals(GameRoom.RoomStatus.MULLIGAN, match.room.room.status)
+        assertEquals(starter, match.room.room.players.getValue("editor-rival").starterAside!!.cardId)
     }
 
     @Test
@@ -144,6 +148,13 @@ class LocalMatchTest {
 
     companion object {
         /**
+         * 2026-11-29 (later), EXPECTED and EXPECTED_WITH_LINKS: the starter is chosen in the game (SELECTING_STARTER) when
+         * a deck has several Iniciadores (ST2, ST7: the bot chooses its own), and a player's view leaves out the rival's
+         * deck list (it showed their Iniciador in the pre-room; the seat shows the deck's cover now). Compared message by
+         * message without the rival's deck list, only the pre-room's start, the choice and the mulligan changed; every
+         * later message is the same. EXPECTED_RESULT: only st2-st3-2's digest, by the room's version (the bot's
+         * SELECT_STARTER is one action more); the same winner, reason and turns.
+         *
          * 2026-11-29, EXPECTED and EXPECTED_WITH_LINKS: during the mulligan each starter is set aside (starterAside), off the
          * table, and both join the hands once both players kept theirs (rule 3.0.2 and 3.0.6). Only the two mulligan
          * messages of each game changed (the starters out of `field`, in `starterAside`; the bot's hand of 5 while it waits
@@ -165,7 +176,7 @@ class LocalMatchTest {
         /** LocalMatch.result() at the end of each game: taken on the JVM; JavaScript must give the same. */
         val EXPECTED_RESULT = mapOf(
             "st1-st1-1-easy" to "{\"status\":\"POST_GAME\",\"gamesEnded\":1,\"winnerId\":\"bot\",\"endReason\":\"lives\",\"turns\":13,\"digest\":\"5b0933b455313aaf\"}",
-            "st2-st3-2-easy" to "{\"status\":\"POST_GAME\",\"gamesEnded\":1,\"winnerId\":\"local-player\",\"endReason\":\"lives\",\"turns\":15,\"digest\":\"3c7d1ed9255bfc49\"}",
+            "st2-st3-2-easy" to "{\"status\":\"POST_GAME\",\"gamesEnded\":1,\"winnerId\":\"local-player\",\"endReason\":\"lives\",\"turns\":15,\"digest\":\"ca4fdf42b44ad9e4\"}",
             "st4-st1-3-easy" to "{\"status\":\"POST_GAME\",\"gamesEnded\":1,\"winnerId\":\"bot\",\"endReason\":\"lives\",\"turns\":15,\"digest\":\"59c9ee8de97da82a\"}",
             "st3-st4-5-normal" to "{\"status\":\"POST_GAME\",\"gamesEnded\":1,\"winnerId\":\"local-player\",\"endReason\":\"lives\",\"turns\":14,\"digest\":\"93978495158377d0\"}",
         )
@@ -175,18 +186,18 @@ class LocalMatchTest {
          * must give the same). Without them the messages give [EXPECTED], as before those updates were sent.
          */
         val EXPECTED_WITH_LINKS = mapOf(
-            "st1-st1-1-easy" to "bacfeed988070d62",
-            "st2-st3-2-easy" to "9a46e69a46dc5922",
-            "st4-st1-3-easy" to "1e7a17a5fc96099b",
-            "st3-st4-5-normal" to "240ef87e82fd5918",
+            "st1-st1-1-easy" to "d0179595641a6356",
+            "st2-st3-2-easy" to "e163ce01890da4b2",
+            "st4-st1-3-easy" to "6f5441298f9a878d",
+            "st3-st4-5-normal" to "fdc4aded387499c6",
         )
 
         /** Taken on the JVM; JavaScript must give the same. */
         val EXPECTED = mapOf(
-            "st1-st1-1-easy" to "cf38c0284aca2f1f",
-            "st2-st3-2-easy" to "5ae7d00877b73eb1",
-            "st4-st1-3-easy" to "7d65df7c63bc5a69",
-            "st3-st4-5-normal" to "9748fe21a6b36750",
+            "st1-st1-1-easy" to "dcdd1cabac30624f",
+            "st2-st3-2-easy" to "800c550c15e9a139",
+            "st4-st1-3-easy" to "29c9031a4ddbbf5d",
+            "st3-st4-5-normal" to "31508bbd432cab22",
         )
     }
 }

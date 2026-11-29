@@ -18,6 +18,8 @@ class PlayerState(userId: String?, username: String?) {
     var deckId: String? = null
     /** Pre-room: the deck's name, the starter chosen (a card id of the deck, its first Iniciador by default) and ready. */
     var deckName: String? = null
+    /** Pre-room: the deck's cover, the card its owner chose for it (an image URL), shown on their seat; null for none. */
+    var deckImage: String? = null
     var starterCardId: String? = null
     @get:JvmName("isReady")
     var ready: Boolean = false

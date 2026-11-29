@@ -28,7 +28,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * was taken again after the rules fixes of PR #105 (that game plays differently since). Both taken again on 2026-11-29:
  * during the mulligan each starter is set aside (starterAside) instead of on the field, and both join the hands once
  * both players kept theirs; only the mulligan's room and updates changed (LocalMatchTest compares the messages: every
- * later one is the same, byte for byte, and the games end as before).
+ * later one is the same, byte for byte, and the games end as before). Later that day: the starter is chosen in the game
+ * when a deck has several Iniciadores (st1-st2-11: the bot's SELECT_STARTER, one update more), and a player's view leaves
+ * out the rival's deck list (both games' views).
  */
 @Tag("deep")
 class SimulatorJsonTest {
@@ -36,11 +38,11 @@ class SimulatorJsonTest {
     /** Per game: the JSON of the room and of each update after every action, and the fingerprints, summed up. */
     /** Per game: what each player is sent of every update (StateMask.forViewer, as a player and as an editor), summed up. */
     private static final Map<String, String> VIEWS = Map.of(
-            "st1-st2-11", "b4b8a2593e2c26e57b8ec37edc9f5e42",
-            "st3-st4-12", "cf8340b8cb46dfc4c17e26b4b51fc18f");
+            "st1-st2-11", "f321c0a883e725611da44154e5849b3b",
+            "st3-st4-12", "108c9457b38f173b7644c79d503a7413");
 
     private static final Map<String, String> GOLDEN = Map.of(
-            "st1-st2-11", "83bf122eaebc575c7958ebcb4d9f206c",
+            "st1-st2-11", "84b867ff8c11b8e4f7829794f01a9171",
             "st3-st4-12", "c4f37881c958dd1aef5a944677ecb358");
 
     @Test

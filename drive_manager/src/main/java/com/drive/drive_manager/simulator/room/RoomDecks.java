@@ -49,7 +49,7 @@ final class RoomDecks {
         public DeckChoice.Found find(String deckId) {
             DeckList deck = service.decks == null ? null : service.decks.deck(deckId).orElse(null);
             if (deck == null) return null;
-            return new DeckChoice.Found(deck.getDeckName(), deck.isPrivateDeck(), deck.getUserId(), () -> service.decks.slots(deck));
+            return new DeckChoice.Found(deck.getDeckName(), deck.isPrivateDeck(), deck.getUserId(), () -> service.decks.slots(deck), deck.getDeckImage());
         }
 
         @Override
