@@ -1,0 +1,208 @@
+package com.drive.drive_manager.simulator.engine;
+
+import com.drive.drive_manager.simulator.room.CardSlot;
+import com.drive.drive_manager.simulator.room.GameAction;
+import com.drive.drive_manager.simulator.room.GameRoom;
+import com.drive.drive_manager.simulator.room.GameStateUpdate;
+import com.drive.drive_manager.simulator.room.PlayerState;
+import com.drive.drive_manager.simulator.room.RoomService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+
+import static com.drive.drive_manager.simulator.engine.TestTable.*;
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * The end phase in rounds (designer, 2026-11-29): each round chains the active player's mandatory end-of-turn effects, the
+ * opponent's mandatory ones, the active player's optional ones and the opponent's optional ones, and resolves the chain;
+ * when something was chained, another round asks again; the phase ends with a round that chains nothing. Played through
+ * the room (ENTER_END_PHASE and RESOLVE_PROMPT), as a player would.
+ */
+@Tag("engine")
+class EndPhaseRoundsTest {
+
+    private final RoomService service = new RoomService();
+    private GameRoom room;
+    private PlayerState host;
+    private PlayerState guest;
+
+    @BeforeEach
+    void setUp() {
+        room = service.createRoom();
+        host = new PlayerState("host", "Ana");
+        guest = new PlayerState("guest", "Beto");
+        room.getPlayers().put("host", host);
+        room.getPlayers().put("guest", guest);
+        room.setStatus(GameRoom.RoomStatus.IN_PROGRESS);
+        room.setCurrentTurnUserId("host");
+        room.setCurrentPhase("MAIN");
+        room.setSharedCounter(-3);
+        host.setResourceCount(3);
+        guest.setResourceCount(3);
+        host.setDeck(deck("hd", 8));
+        guest.setDeck(deck("gd", 8));
+        for (int i = 1; i <= 8; i++) {
+            host.getLifeStack().add(card("hl" + i, "Vida H" + i, 1, 1, "R"));
+            guest.getLifeStack().add(card("gl" + i, "Vida G" + i, 1, 1, "R"));
+        }
+    }
+
+    @Test
+    void eachRoundChainsMandatoryThenOptionalActivePlayerFirst() {
+        CardSlot fogler = onField(host, card("fog", "Fogler", 1, 1, "G"));
+        fogler.setTapped(true);
+        onField(host, card("gm", "Guardia Del Muro", 2, 2, "W"));
+        onField(host, card("ally", "Aliado", 1, 1, "W"), BACK);
+        onField(guest, utility("tv", "Trampa Vegetal"));
+        onField(guest, card("apo", "Apostol De La Ruina", 3, 3, "P"));
+        for (int i = 1; i <= 20; i++) guest.getTributeZone().add(card("vt" + i, "Violeta " + i, 1, 1, "P"));
+
+        assertThat(act("host", "ENTER_END_PHASE").getError()).isNull();
+        play(p -> first(p));
+
+        // Rule 11.7.0.5 within the round: mandatory of the active player, mandatory of the opponent, then the optional ones
+        assertThat(activated()).containsExactly("Fogler", "Trampa Vegetal", "Guardia Del Muro", "Apostol De La Ruina");
+        assertThat(fogler.isTapped()).isFalse();
+        // Round 2 found nothing left to activate (all were chained already): the turn passed
+        assertThat(turnEnds()).isEqualTo(2);
+        assertThat(room.getCurrentTurnUserId()).isEqualTo("guest");
+    }
+
+    @Test
+    void aDeclinedOptionalEffectIsAskedAgainWhileSomethingWasChained() {
+        CardSlot fogler = onField(host, card("fog", "Fogler", 1, 1, "G"));
+        fogler.setTapped(true);
+        onField(host, card("gm", "Guardia Del Muro", 2, 2, "W"));
+        onField(host, card("ally", "Aliado", 1, 1, "W"), BACK);
+
+        int[] offers = {0};
+        assertThat(act("host", "ENTER_END_PHASE").getError()).isNull();
+        play(p -> {
+            if (p.getValidIds().contains("gm") && PromptPurpose.OPTIONAL.id().equals(p.getPurpose())) {
+                offers[0]++;
+                return List.of();
+            }
+            return first(p);
+        });
+
+        // Round 1 chained Fogler (mandatory) and Guardia was declined; round 2 asked for Guardia again, declined again:
+        // nothing chained, the phase ended. Fogler, chained in round 1, did not trigger again.
+        assertThat(offers[0]).isEqualTo(2);
+        assertThat(activated()).containsExactly("Fogler");
+        assertThat(turnEnds()).isEqualTo(2);
+        assertThat(room.getCurrentTurnUserId()).isEqualTo("guest");
+    }
+
+    @Test
+    void anEndPhaseThatChainsNothingHasOneRound() {
+        onField(host, card("gm", "Guardia Del Muro", 2, 2, "W"));
+        onField(host, card("ally", "Aliado", 1, 1, "W"), BACK);
+
+        assertThat(act("host", "ENTER_END_PHASE").getError()).isNull();
+        play(p -> List.of());
+
+        assertThat(activated()).isEmpty();
+        assertThat(turnEnds()).isEqualTo(1);
+        assertThat(room.getCurrentTurnUserId()).isEqualTo("guest");
+    }
+
+    @Test
+    void twoBallestasChainedTheSecondAttacksAndTheFirstFindsACombat() {
+        onField(host, card("b1", "Ballesta Montada", 3, 3, "W"));
+        onField(host, card("b2", "Ballesta Montada", 3, 3, "W"));
+
+        assertThat(act("host", "ENTER_END_PHASE").getError()).isNull();
+        // The first one offered is chained, and the other one is offered at once: it is chained too
+        play(p -> first(p));
+
+        assertThat(activated()).containsExactly("Ballesta Montada", "Ballesta Montada");
+        // Link 2 resolved first and attacked; link 1 failed: a combat was going on
+        assertThat(attacks()).isEqualTo(1);
+        assertThat(String.valueOf(room.getEventLog())).contains("ya hay un combate en curso");
+        // Both were chained in round 1: round 2 had nothing, the turn passed
+        assertThat(turnEnds()).isEqualTo(2);
+        assertThat(room.getCurrentTurnUserId()).isEqualTo("guest");
+    }
+
+    @Test
+    void aBallestaNotChainedInTheFirstRoundCanAttackInTheNextOne() {
+        onField(host, card("b1", "Ballesta Montada", 3, 3, "W"));
+        onField(host, card("b2", "Ballesta Montada", 3, 3, "W"));
+
+        boolean[] chainedOne = {false};
+        assertThat(act("host", "ENTER_END_PHASE").getError()).isNull();
+        play(p -> {
+            // Round 1: chains one Ballesta and passes on the other one
+            if (PromptPurpose.OPTIONAL.id().equals(p.getPurpose()) && p.getValidIds().size() == 1 && chainedOne[0]
+                    && attacks() == 0) return List.of();
+            if (PromptPurpose.OPTIONAL.id().equals(p.getPurpose())) chainedOne[0] = true;
+            return first(p);
+        });
+
+        // Round 1: one attack; round 2: the other one was asked again and attacked; round 3: nothing left
+        assertThat(activated()).containsExactly("Ballesta Montada", "Ballesta Montada");
+        assertThat(attacks()).isEqualTo(2);
+        assertThat(turnEnds()).isEqualTo(3);
+        assertThat(room.getCurrentTurnUserId()).isEqualTo("guest");
+    }
+
+    // ------------------------------------------------------------------ helpers
+
+    /** Answers every prompt with `chooser` (the move up and the priority are always passed). */
+    private void play(Function<Prompt, List<String>> chooser) {
+        for (int i = 0; i < 80 && room.getPrompt() != null; i++) {
+            Prompt p = room.getPrompt();
+            List<String> picks = PromptPurpose.ADVANCE.id().equals(p.getPurpose()) || PromptPurpose.PRIORITY.id().equals(p.getPurpose())
+                    ? List.of() : chooser.apply(p);
+            GameAction action = new GameAction();
+            action.setType("RESOLVE_PROMPT");
+            Map<String, Object> payload = new HashMap<>();
+            payload.put("promptId", p.getId());
+            payload.put("chosen", new ArrayList<>(picks));
+            payload.put("order", new ArrayList<>());
+            action.setPayload(payload);
+            GameStateUpdate update = service.applyAction(room.getRoomId(), p.getPlayerId(), action);
+            assertThat(update.getError()).as(p.getTitle()).isNull();
+        }
+        assertThat(room.getPrompt()).isNull();
+    }
+
+    /** As many of the first valid cards as the prompt needs (at least one). */
+    private static List<String> first(Prompt p) {
+        int n = Math.min(p.getValidIds().size(), Math.max(1, p.getMin()));
+        List<String> picks = new ArrayList<>();
+        for (int i = 0; i < n; i++) picks.add(p.getValidIds().get(i));
+        return picks;
+    }
+
+    private GameStateUpdate act(String userId, String type) {
+        GameAction action = new GameAction();
+        action.setType(type);
+        action.setPayload(new HashMap<>(Map.of()));
+        return service.applyAction(room.getRoomId(), userId, action);
+    }
+
+    /** The effects chained, in order, by the name of their card. */
+    private List<String> activated() {
+        List<String> names = new ArrayList<>();
+        for (GameEvent e : room.getTimeline()) {
+            if (GameEvent.EFFECT_ACTIVATED.equals(e.getType())) names.add(String.valueOf(e.getData().get("sourceName")));
+        }
+        return names;
+    }
+
+    private long turnEnds() {
+        return room.getTimeline().stream().filter(e -> GameEvent.TURN_END.equals(e.getType())).count();
+    }
+
+    private long attacks() {
+        return room.getTimeline().stream().filter(e -> GameEvent.ATTACK_DECLARED.equals(e.getType())).count();
+    }
+}

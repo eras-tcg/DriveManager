@@ -242,6 +242,9 @@ object Chain {
     fun addIfTriggers(room: GameRoom, result: MutableList<PendingEffect>, script: EffectScript, event: GameEvent,
                       source: CardSlot, controllerId: String?) {
         if (EffectEngine.cannotActivate(source)) return
+        // A later round of the end phase: an effect already chained in this end phase does not trigger again (TurnRules.endPhaseOver)
+        if (GameEvent.TURN_END == event.type &&
+            room.usedThisTurn.contains(TurnRules.endPhaseKey(controllerId, source.instanceId, source.fieldSeq, script.id))) return
         if (script.condition != null && !script.condition.test(room, event, source, controllerId)) return
         val e = pending(room, script, controllerId, source, event.seq)
         if (limitReached(room, e, script)) {
@@ -523,6 +526,11 @@ object Chain {
         val script = script(effect)
         Limit.take(script.limit, room.usedThisTurn, usageKey(effect, script))
         effect.link = room.chain.size + 1
+        // The end phase: something was chained in this round, and this effect is not triggered again in a later one
+        if ("END_PHASE" == room.currentPhase) {
+            room.usedThisTurn.add(TurnRules.END_PHASE_CHAINED)
+            room.usedThisTurn.add(TurnRules.endPhaseKey(effect.controllerId, effect.sourceInstanceId, effect.sourceFieldSeq, effect.scriptId))
+        }
         record(room, GameEvent.EFFECT_ACTIVATED, effect.controllerId, null, null, null, effect,
             frozenMapOf<String, Any?>("label", effect.label, "link", effect.link, "sourceId", effect.sourceInstanceId,
                 "sourceName", effect.sourceName, "scriptId", effect.scriptId),

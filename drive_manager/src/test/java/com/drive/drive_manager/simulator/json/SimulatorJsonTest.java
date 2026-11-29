@@ -32,6 +32,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * when a deck has several Iniciadores (st1-st2-11: the bot's SELECT_STARTER, one update more), and a player's view leaves
  * out the rival's deck list (both games' views). Merged with the removal of Celeridad: st3-st4-12 takes both changes
  * (Celeridad moved it by itself); st1-st2-11 did not change with Celeridad and keeps the starter's sums.
+ * The end phase in rounds (designer, 2026-11-29): st3-st4-12 has two end phases where something was chained, each
+ * followed by a second round (one TURN_END more, "vuelta 2", and in one of them Rey Franco says again it cannot be
+ * activated); the game plays the same actions to the same winner, only the ids after those lines moved by one.
  */
 @Tag("deep")
 class SimulatorJsonTest {
@@ -40,11 +43,11 @@ class SimulatorJsonTest {
     /** Per game: what each player is sent of every update (StateMask.forViewer, as a player and as an editor), summed up. */
     private static final Map<String, String> VIEWS = Map.of(
             "st1-st2-11", "f321c0a883e725611da44154e5849b3b",
-            "st3-st4-12", "edd0a80ad342d4d001496f33afc281ed");
+            "st3-st4-12", "6819f67b05fb78469b3c8bc6afd4506d");
 
     private static final Map<String, String> GOLDEN = Map.of(
             "st1-st2-11", "84b867ff8c11b8e4f7829794f01a9171",
-            "st3-st4-12", "d37cbfd7a8728caf5a907386943c2b52");
+            "st3-st4-12", "56cb6305dd3a5b44b81f6888c4b27369");
 
     @Test
     void sendsAndSumsUpAsBefore() throws Exception {

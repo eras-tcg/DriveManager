@@ -148,6 +148,12 @@ class LocalMatchTest {
 
     companion object {
         /**
+         * 2026-11-29, the end phase in rounds (designer), the three maps for st4-st1-3 and st3-st4-5: when something was
+         * chained in the end phase, another round follows (one TURN_END more, "vuelta 2"). In st4-st1-3 the first message that
+         * changed is the end of Ana's turn after her Ballesta Montada attacked: only that line was added; the bot plays
+         * otherwise from there (337 messages, not 360) to the same winner in 16 turns, not 15. st3-st4-5 keeps its 222 messages,
+         * its winner and its 14 turns (EXPECTED_RESULT: only the final state's digest).
+         *
          * 2026-11-29, merged with the removal of Celeridad (chore/quitar-celeridad): st2-st3-2, st4-st1-3 and st3-st4-5
          * take both changes (each one moved them by itself; together they give new sums); st1-st1-1 has no card that had
          * Celeridad and keeps the sums of the starter's change. EXPECTED_RESULT is the same as with the starter's change.
@@ -181,8 +187,8 @@ class LocalMatchTest {
         val EXPECTED_RESULT = mapOf(
             "st1-st1-1-easy" to "{\"status\":\"POST_GAME\",\"gamesEnded\":1,\"winnerId\":\"bot\",\"endReason\":\"lives\",\"turns\":13,\"digest\":\"5b0933b455313aaf\"}",
             "st2-st3-2-easy" to "{\"status\":\"POST_GAME\",\"gamesEnded\":1,\"winnerId\":\"local-player\",\"endReason\":\"lives\",\"turns\":15,\"digest\":\"ca4fdf42b44ad9e4\"}",
-            "st4-st1-3-easy" to "{\"status\":\"POST_GAME\",\"gamesEnded\":1,\"winnerId\":\"bot\",\"endReason\":\"lives\",\"turns\":15,\"digest\":\"59c9ee8de97da82a\"}",
-            "st3-st4-5-normal" to "{\"status\":\"POST_GAME\",\"gamesEnded\":1,\"winnerId\":\"local-player\",\"endReason\":\"lives\",\"turns\":14,\"digest\":\"93978495158377d0\"}",
+            "st4-st1-3-easy" to "{\"status\":\"POST_GAME\",\"gamesEnded\":1,\"winnerId\":\"bot\",\"endReason\":\"lives\",\"turns\":16,\"digest\":\"3b3f98778597cf30\"}",
+            "st3-st4-5-normal" to "{\"status\":\"POST_GAME\",\"gamesEnded\":1,\"winnerId\":\"local-player\",\"endReason\":\"lives\",\"turns\":14,\"digest\":\"ae50163d99ccc0f0\"}",
         )
 
         /**
@@ -192,16 +198,16 @@ class LocalMatchTest {
         val EXPECTED_WITH_LINKS = mapOf(
             "st1-st1-1-easy" to "d0179595641a6356",
             "st2-st3-2-easy" to "e1f1b65605dca75e",
-            "st4-st1-3-easy" to "859b1ed6bc3e5174",
-            "st3-st4-5-normal" to "ef2548f3c5d375b3",
+            "st4-st1-3-easy" to "714c5a50ef55048d",
+            "st3-st4-5-normal" to "a4e8b3a3a49a91cd",
         )
 
         /** Taken on the JVM; JavaScript must give the same. */
         val EXPECTED = mapOf(
             "st1-st1-1-easy" to "dcdd1cabac30624f",
             "st2-st3-2-easy" to "ed7393d1b2416b92",
-            "st4-st1-3-easy" to "498b19901cc374e0",
-            "st3-st4-5-normal" to "d502035e756a6b8d",
+            "st4-st1-3-easy" to "7fde15c2f3137963",
+            "st3-st4-5-normal" to "21d09f16946c6bde",
         )
     }
 }
