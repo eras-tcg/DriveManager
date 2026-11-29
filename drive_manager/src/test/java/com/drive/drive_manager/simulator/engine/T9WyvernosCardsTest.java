@@ -401,12 +401,27 @@ class T9WyvernosCardsTest extends CardBatchSupport {
     }
 
     @Test
-    void dracotyrantusAsAResourceGivesDragonsCeleridad() {
+    void dracotyrantusAsAResourceMayMoveASummonedDragonToTheFrontLine() {
         CardSlot holder = onField(host, dragon("ho", "Portador", 5, 5, 13));
         holder.getResources().add(dracotyrantus("dm"));
-        CardSlot other = onField(host, dragon("ot", "Otro Dragón", 1, 1, 2), BACK);
-        EffectEngine.refreshContinuous(room);
-        assertThat(EffectEngine.keywords(other)).contains("Celeridad");
+        CardSlot other = dragon("ot", "Otro Dragón", 1, 1, 2);
+        summon(other);
+        // The holder's inherited effect is offered (the summoned dragon has no Celeridad: removed 2026-11-29)
+        accept(holder);
+        settle();
+        assertThat(EffectEngine.inFrontLine(other)).isTrue();
+        assertThat(EffectEngine.keywords(other)).doesNotContain("Celeridad");
+    }
+
+    @Test
+    void dracotyrantusAsAResourceDoesNotMoveACreatureThatIsNotADragon() {
+        CardSlot holder = onField(host, dragon("ho", "Portador", 5, 5, 13));
+        holder.getResources().add(dracotyrantus("dm"));
+        CardSlot other = dragon("ot", "Otra Criatura", 1, 1, 2, "fauna");
+        summon(other);
+        assertThat(room.getPrompt() == null || !room.getPrompt().getValidIds().contains("ho")).isTrue();
+        settle();
+        assertThat(EffectEngine.inFrontLine(other)).isFalse();
     }
 
     // ------------------------------------------------------------------ G10 Falanis

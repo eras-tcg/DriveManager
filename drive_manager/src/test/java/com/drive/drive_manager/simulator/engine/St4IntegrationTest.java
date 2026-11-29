@@ -105,8 +105,8 @@ class St4IntegrationTest {
         Answers.answer(room, "host", room.getPrompt().getId(), List.of(luke.getInstanceId()), List.of());
         assertThat(EffectEngine.strength(real)).isEqualTo(before + 3);
         assertThat(real.getTurnKeywords()).contains("Perforante");
-        // Luke was summoned by effect: Enfrentar 3 (chained) and Celeridad offered; no Celeridad
-        assertThat(room.getPrompt().getCardLabels()).containsValue("Celeridad");
+        // Luke was summoned by effect: Enfrentar 3 (chained) and its "puedes mover esta carta a tu línea frontal" offered; declined
+        assertThat(room.getPrompt().getCardLabels()).containsValue("En Invocación");
         Answers.answer(room, "host", room.getPrompt().getId(), List.of(), List.of());
         assertThat(luke.getTurnKeywords()).contains("Enfrentar 3");
     }
@@ -165,7 +165,7 @@ class St4IntegrationTest {
     }
 
     @Test
-    void espadaDePrimeraLineaGains2AndCeleridadOnlyWhileYouControl3RedAllies() {
+    void espadaDePrimeraLineaGains2OnlyWhileYouControl3RedAllies() {
         CardSlot espada = onField(host, slot("Espada De Primera Línea"), FRONT);
         onField(host, slot("Peón De Línea Frontal"), FRONT);
         EffectEngine.refreshContinuous(room);
@@ -177,19 +177,48 @@ class St4IntegrationTest {
         assertThat(Summons.normalSummon(room, "host", peon.getInstanceId(), 50.0, 75.0)).isNull();
         while (room.getPrompt() != null) Answers.answer(room, "host", room.getPrompt().getId(), List.of(), List.of());
         assertThat(EffectEngine.strength(espada)).isEqualTo(5);
-        assertThat(EffectEngine.keywords(espada)).contains("Celeridad");
+        assertThat(EffectEngine.keywords(espada)).doesNotContain("Celeridad");
 
         // One of them leaves: it stops applying right away
         host.getField().remove(peon);
         EffectEngine.refreshContinuous(room);
         assertThat(EffectEngine.strength(espada)).isEqualTo(3);
-        assertThat(EffectEngine.keywords(espada)).doesNotContain("Celeridad");
 
         // "Turno Aliado": not on the opponent's turn
         host.getField().add(peon);
         room.setCurrentTurnUserId("guest");
         EffectEngine.refreshContinuous(room);
         assertThat(EffectEngine.strength(espada)).isEqualTo(3);
+    }
+
+    @Test
+    void espadaDePrimeraLineaMayMoveToTheFrontLineWhenSummonedWith3RedAllies() {
+        onField(host, slot("Peón De Línea Frontal"), FRONT);
+        onField(host, slot("Peón De Línea Frontal"), FRONT);
+        CardSlot espada = summonEspada();
+        assertThat(EffectEngine.inFrontLine(espada)).isTrue();
+    }
+
+    @Test
+    void espadaDePrimeraLineaIsNotOfferedTheMoveWithFewerThan3RedAllies() {
+        onField(host, slot("Peón De Línea Frontal"), FRONT);
+        CardSlot espada = summonEspada();
+        assertThat(EffectEngine.inFrontLine(espada)).isFalse();
+    }
+
+    /** Summons Espada De Primera Línea to the Retaguardia; accepts what it offers with it, the rest as little as it can. */
+    private CardSlot summonEspada() {
+        CardSlot espada = slot("Espada De Primera Línea");
+        host.getHand().add(espada);
+        assertThat(Summons.normalSummon(room, "host", espada.getInstanceId(), 50.0, BACK)).isNull();
+        for (int i = 0; i < 20 && room.getPrompt() != null; i++) {
+            Prompt p = room.getPrompt();
+            String id = espada.getInstanceId();
+            boolean move = "OPTIONAL".equals(p.getPurpose()) && p.getValidIds().contains(id);
+            List<String> picks = move ? List.of(id) : p.getMin() > 0 ? List.of(p.getValidIds().get(0)) : List.of();
+            assertThat(Answers.answer(room, "host", p.getId(), picks, List.of())).isNull();
+        }
+        return espada;
     }
 
     @Test

@@ -34,11 +34,11 @@ class SimulatorJsonTest {
     /** Per game: what each player is sent of every update (StateMask.forViewer, as a player and as an editor), summed up. */
     private static final Map<String, String> VIEWS = Map.of(
             "st1-st2-11", "25dd338f25378185242b25dd8fdba287",
-            "st3-st4-12", "fd2eb1fdc7c0a51e382806a74fdb404e");
+            "st3-st4-12", "1b7c68d442571f301ad4205df91ef601");
 
     private static final Map<String, String> GOLDEN = Map.of(
             "st1-st2-11", "05ff04953f613ffda84c02ebef1b38e9",
-            "st3-st4-12", "90c2f753113d0c44b81ac03806dca6dc");
+            "st3-st4-12", "3b90e1297ec322f3af2747b7077b2b72");
 
     @Test
     void sendsAndSumsUpAsBefore() throws Exception {

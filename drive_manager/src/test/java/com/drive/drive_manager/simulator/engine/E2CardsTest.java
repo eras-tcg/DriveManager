@@ -428,7 +428,9 @@ class E2CardsTest extends CardBatchSupport {
         int before = gems();
         summon(cauda);
         accept(cauda);
+        declineMoveToFront();
         answer("wk");
+        declineMoveToFront();
         assertThat(host.getTributeZone()).contains(weak);
         assertThat(gems()).isEqualTo(before - 3 + 1);
     }

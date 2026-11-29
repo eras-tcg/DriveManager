@@ -4,7 +4,7 @@
     "id" : "albigio:en-invocacion",
     "moment" : "ON_SUMMON",
     "label" : "En Invocación por efecto",
-    "text" : "Celeridad: puede subir a tu línea frontal.",
+    "text" : "Puedes mover esta carta a tu línea frontal.",
     "steps" : [ {
       "type" : "Do",
       "action" : {

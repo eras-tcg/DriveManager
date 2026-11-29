@@ -63,9 +63,14 @@ abstract class CardBatchSupport {
 
     /** Summoned by an effect into the Línea frontal (a test card that summons it). */
     protected void summonByEffectToFront(CardSlot card) {
+        summonByEffect(card, true);
+    }
+
+    /** Summoned by an effect (a test card that summons it), into the Línea frontal or the Retaguardia. */
+    protected void summonByEffect(CardSlot card, boolean front) {
         CardEffects.register("invocador de prueba", new EffectScript("invocador-prueba:en-invocacion", EffectScript.Moment.ON_SUMMON, true,
-                "En Invocación", "Invoca 1 criatura de tu mano en tu línea frontal sin pagar su coste.",
-                List.of(Compose.summonFromZone("hand", CardFilter.creatures().named(card.getCardName()), Compose.FREE, true))));
+                "En Invocación", "Invoca 1 criatura de tu mano" + (front ? " en tu línea frontal" : "") + " sin pagar su coste.",
+                List.of(Compose.summonFromZone("hand", CardFilter.creatures().named(card.getCardName()), Compose.FREE, front))));
         host.getHand().addAll(List.of(card, TestTable.card("iv", "Invocador De Prueba", 0, 1, "R")));
         assertThat(Summons.normalSummon(room, "host", "iv", 50.0, 75.0)).isNull();
         answer(room.getPrompt(), card.getInstanceId());
@@ -92,6 +97,16 @@ abstract class CardBatchSupport {
 
     protected void answer(String... ids) {
         answer(room.getPrompt(), ids);
+    }
+
+    /** Declines what is offered while it is only "puedes mover esta carta a tu línea frontal" (Celeridad until 2026-11-29). */
+    protected void declineMoveToFront() {
+        for (int i = 0; i < 5; i++) {
+            Prompt p = room.getPrompt();
+            if (p == null || p.getEffects() == null || p.getEffects().isEmpty()) return;
+            if (!p.getEffects().stream().allMatch(e -> e.text() != null && e.text().startsWith("Puedes mover esta carta a tu línea frontal"))) return;
+            answer(p);
+        }
     }
 
     /** Answers "none" to whatever is asked until nothing is (combat steps go on). */

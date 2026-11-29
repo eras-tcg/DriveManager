@@ -6,7 +6,7 @@
       "moment": "ON_SUMMON",
       "mandatory": true,
       "label": "En Invocación",
-      "text": "Sube esta carta a tu línea frontal. Si lo haces: esta carta puede declarar ataque sin agotarse.",
+      "text": "Mueve esta carta a tu línea frontal. Si lo haces: esta carta puede declarar ataque sin agotarse.",
       "steps": [
         {
           "type": "Do",

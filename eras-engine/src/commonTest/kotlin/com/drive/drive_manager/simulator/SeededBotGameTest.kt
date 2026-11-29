@@ -55,14 +55,14 @@ class SeededBotGameTest {
         /** Taken on the JVM; JavaScript must give the same. */
         val EXPECTED = mapOf(
             "st1-st2-11" to "35227be482f2a9e8",
-            "st2-st3-3" to "22fe09f6faafa114",
-            "st1-st3-2" to "cffe70ada381a09d",
-            "st4-st1-1" to "096328cfdd7cddde",
-            "st3-st4-2" to "370504a7679b0075",
-            "st3-st4-3" to "012ef2842d224700",
-            "st3-st4-5" to "2be551a9bb7c32b3",
+            "st2-st3-3" to "60b64e487935701f",
+            "st1-st3-2" to "f8666a38d52b5d70",
+            "st4-st1-1" to "78a8b58262d7ac22",
+            "st3-st4-2" to "74055e19538b6b46",
+            "st3-st4-3" to "7fd519325f0166a9",
+            "st3-st4-5" to "45bc48e685c6eaaa",
             "lookahead-st1-st2-4" to "0c6f5a4dda634cc0",
-            "lookahead-st4-st3-6" to "bbeffab038abf819",
+            "lookahead-st4-st3-6" to "cb57a5caf9f587b9",
         )
     }
 }

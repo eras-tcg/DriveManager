@@ -39,10 +39,63 @@
     } ],
     "sourceZone" : "field",
     "limit" : "NONE"
+  }, {
+    "id" : "espada-primera-linea:mover-a-linea-frontal",
+    "moment" : "ON_SUMMON",
+    "label" : "En Invocación",
+    "text" : "Si controlas 3 o más aliados Rojos: puedes mover esta carta a tu línea frontal.",
+    "steps" : [ {
+      "type" : "Do",
+      "action" : {
+        "type" : "Move",
+        "cards" : {
+          "zones" : "backLine",
+          "owner" : "YOU",
+          "filter" : { },
+          "min" : {
+            "type" : "Fixed",
+            "value" : 1
+          },
+          "max" : {
+            "type" : "Fixed",
+            "value" : 1
+          },
+          "self" : "ANY",
+          "mode" : "SELF"
+        },
+        "to" : "frontLine"
+      }
+    } ],
+    "condition" : {
+      "type" : "All",
+      "all" : [ {
+        "type" : "Compare",
+        "left" : {
+          "type" : "OnField",
+          "filter" : {
+            "colors" : [ "R" ],
+            "cardType" : "creature"
+          }
+        },
+        "op" : "AT_LEAST",
+        "right" : {
+          "type" : "Fixed",
+          "value" : 3
+        }
+      }, {
+        "type" : "Not",
+        "condition" : {
+          "type" : "ThisIs",
+          "state" : "IN_FRONT_LINE"
+        }
+      } ]
+    },
+    "sourceZone" : "field",
+    "limit" : "NONE"
   } ],
   "continuous" : [ {
     "label" : "Turno Aliado",
-    "text" : "Mientras controles 3 o más aliados Rojos: esta carta gana fuerza 2 y tiene Celeridad.",
+    "text" : "Mientras controles 3 o más aliados Rojos: esta carta gana fuerza 2.",
     "allyTurn" : true,
     "condition" : {
       "type" : "Compare",
@@ -60,7 +113,6 @@
       }
     },
     "strength" : 2,
-    "keywords" : [ "Celeridad" ],
     "zone" : "field"
   } ]
 }
