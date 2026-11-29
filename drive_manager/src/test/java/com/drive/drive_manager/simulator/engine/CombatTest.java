@@ -429,18 +429,17 @@ class CombatTest {
     }
 
     @Test
-    void celeridadMayMoveTheSummonedCreatureToTheFrontLine() {
+    void cazadorMayMoveItselfToTheFrontLineWhenSummoned() {
         CardSlot cazador = creature("caz", "Cazador De Bestias", 3, 9);
         cazador.setCost(3);
-        cazador.getKeywords().add("Celeridad");
         host.getHand().add(cazador);
         Summons.normalSummon(room, "host", "caz", 50.0, 70.0);
-        // Both trigger: its own effect (mandatory) is activated first, then Celeridad (optional) asks
+        // Both trigger: its own effect (mandatory) is activated first, then "puedes mover esta carta a tu línea frontal" (optional) asks
         Prompt confirm = room.getPrompt();
         assertThat(confirm.getPurpose()).isEqualTo("OPTIONAL");
-        assertThat(confirm.getCardLabels()).containsValue("Celeridad");
+        assertThat(confirm.getCardLabels()).containsValue("En Invocación");
         Answers.answer(room, "host", confirm.getId(), List.of("caz"), List.of());
-        // Celeridad resolves first (last in the chain)
+        // The move resolves first (last in the chain)
         assertThat(EffectEngine.inFrontLine(cazador)).isTrue();
         assertThat(room.getPrompt().getChosenLabel()).isEqualTo("Tributar");
         assertThat(host.getHand()).hasSize(3);

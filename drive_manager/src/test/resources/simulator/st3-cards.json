@@ -692,6 +692,20 @@
   "effects": [
    {
     "instance": "En Invocación",
+    "effectBlocks": [
+     {
+      "activationCondition": "",
+      "cost": "",
+      "resolution": "puedes mover esta carta a tu línea frontal."
+     }
+    ],
+    "kind": "disparado",
+    "tags": [
+     "colocar criatura"
+    ]
+   },
+   {
+    "instance": "En Invocación",
     "ussageLimit": null,
     "effectBlocks": [
      {
@@ -716,12 +730,7 @@
    }
   ],
   "inheritEffects": [],
-  "keywordEffects": [
-   {
-    "keyword": "Celeridad",
-    "number": null
-   }
-  ],
+  "keywordEffects": [],
   "inheritKeywordEffects": [],
   "specialCost": 2,
   "specialSummonKind": "ritual",

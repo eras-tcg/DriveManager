@@ -1,5 +1,42 @@
 {
   "name" : "xiromorfo",
+  "effects" : [ {
+    "id" : "xiromorfo:mover-a-linea-frontal",
+    "moment" : "ON_SUMMON",
+    "label" : "En Invocación",
+    "text" : "Puedes mover esta carta a tu línea frontal.",
+    "steps" : [ {
+      "type" : "Do",
+      "action" : {
+        "type" : "Move",
+        "cards" : {
+          "zones" : "backLine",
+          "owner" : "YOU",
+          "filter" : { },
+          "min" : {
+            "type" : "Fixed",
+            "value" : 1
+          },
+          "max" : {
+            "type" : "Fixed",
+            "value" : 1
+          },
+          "self" : "ANY",
+          "mode" : "SELF"
+        },
+        "to" : "frontLine"
+      }
+    } ],
+    "condition" : {
+      "type" : "Not",
+      "condition" : {
+        "type" : "ThisIs",
+        "state" : "IN_FRONT_LINE"
+      }
+    },
+    "sourceZone" : "field",
+    "limit" : "NONE"
+  } ],
   "continuous" : [ {
     "label" : "Todos Los Turnos",
     "text" : "Esta carta gana 1 nivel y fuerza 3 por cada copia de esta carta en tus tributos.",
@@ -27,8 +64,8 @@
     }
   } ],
   "requirement" : {
-    "ritual": {
-      "level": 1
+    "ritual" : {
+      "level" : 1
     }
   }
 }

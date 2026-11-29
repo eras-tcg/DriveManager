@@ -562,9 +562,8 @@ class RulesWindowsTest {
 
     @Test
     void optionalTriggersAreChainedOneAtATime() {
-        // Cazador by Ritual onto Slicker in the Retaguardia: Cazador (mandatory) + Celeridad and Slicker (optional)
+        // Cazador by Ritual onto Slicker in the Retaguardia: Cazador (mandatory) + its move to the front line and Slicker (optional)
         CardSlot cazador = ritual("caz", "Cazador De Bestias", 2, 2, "criatura nivel 2.");
-        cazador.getKeywords().add("Celeridad");
         host.getHand().add(cazador);
         field(host, creature("sli", "Slicker", 2, 3), BACK);
         host.getTributeZone().add(creature("v1", "Violeta", 1, 2));
@@ -575,10 +574,10 @@ class RulesWindowsTest {
         assertThat(first.getPurpose()).isEqualTo("OPTIONAL");
         assertThat(first.getMax()).isEqualTo(1);
         assertThat(first.getValidIds()).containsExactlyInAnyOrder("sli", "caz");
-        assertThat(first.getCardLabels()).containsEntry("caz", "Celeridad");
+        assertThat(first.getCardLabels()).containsEntry("caz", "En Invocación");
         Answers.answer(room, "host", first.getId(), List.of("caz"), List.of());
 
-        // Celeridad chained as Cadena 2; Slicker is offered on its own now
+        // The move chained as Cadena 2; Slicker is offered on its own now
         Prompt second = room.getPrompt();
         assertThat(second.getPurpose()).isEqualTo("OPTIONAL");
         assertThat(second.getValidIds()).containsExactly("sli");
@@ -586,7 +585,7 @@ class RulesWindowsTest {
         Answers.answer(room, "host", second.getId(), List.of(), List.of());
         assertThat(room.getTimeline()).filteredOn(e -> GameEvent.EFFECT_ACTIVATED.equals(e.getType()))
                 .extracting(e -> e.getData().get("label") + ":" + e.getData().get("link"))
-                .containsExactly("En Invocación:1", "Celeridad:2");
+                .containsExactly("En Invocación:1", "En Invocación:2");
         assertThat(room.getTimeline()).extracting(GameEvent::getType).contains(GameEvent.EFFECT_DECLINED);
     }
 

@@ -148,6 +148,10 @@ class LocalMatchTest {
 
     companion object {
         /**
+         * 2026-11-29, merged with the removal of Celeridad (chore/quitar-celeridad): st2-st3-2, st4-st1-3 and st3-st4-5
+         * take both changes (each one moved them by itself; together they give new sums); st1-st1-1 has no card that had
+         * Celeridad and keeps the sums of the starter's change. EXPECTED_RESULT is the same as with the starter's change.
+         *
          * 2026-11-29 (later), EXPECTED and EXPECTED_WITH_LINKS: the starter is chosen in the game (SELECTING_STARTER) when
          * a deck has several Iniciadores (ST2, ST7: the bot chooses its own), and a player's view leaves out the rival's
          * deck list (it showed their Iniciador in the pre-room; the seat shows the deck's cover now). Compared message by
@@ -187,17 +191,17 @@ class LocalMatchTest {
          */
         val EXPECTED_WITH_LINKS = mapOf(
             "st1-st1-1-easy" to "d0179595641a6356",
-            "st2-st3-2-easy" to "e163ce01890da4b2",
-            "st4-st1-3-easy" to "6f5441298f9a878d",
-            "st3-st4-5-normal" to "fdc4aded387499c6",
+            "st2-st3-2-easy" to "e1f1b65605dca75e",
+            "st4-st1-3-easy" to "859b1ed6bc3e5174",
+            "st3-st4-5-normal" to "ef2548f3c5d375b3",
         )
 
         /** Taken on the JVM; JavaScript must give the same. */
         val EXPECTED = mapOf(
             "st1-st1-1-easy" to "dcdd1cabac30624f",
-            "st2-st3-2-easy" to "800c550c15e9a139",
-            "st4-st1-3-easy" to "29c9031a4ddbbf5d",
-            "st3-st4-5-normal" to "31508bbd432cab22",
+            "st2-st3-2-easy" to "ed7393d1b2416b92",
+            "st4-st1-3-easy" to "498b19901cc374e0",
+            "st3-st4-5-normal" to "d502035e756a6b8d",
         )
     }
 }

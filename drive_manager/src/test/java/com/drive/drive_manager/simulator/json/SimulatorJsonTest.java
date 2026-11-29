@@ -30,7 +30,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * both players kept theirs; only the mulligan's room and updates changed (LocalMatchTest compares the messages: every
  * later one is the same, byte for byte, and the games end as before). Later that day: the starter is chosen in the game
  * when a deck has several Iniciadores (st1-st2-11: the bot's SELECT_STARTER, one update more), and a player's view leaves
- * out the rival's deck list (both games' views).
+ * out the rival's deck list (both games' views). Merged with the removal of Celeridad: st3-st4-12 takes both changes
+ * (Celeridad moved it by itself); st1-st2-11 did not change with Celeridad and keeps the starter's sums.
  */
 @Tag("deep")
 class SimulatorJsonTest {
@@ -39,11 +40,11 @@ class SimulatorJsonTest {
     /** Per game: what each player is sent of every update (StateMask.forViewer, as a player and as an editor), summed up. */
     private static final Map<String, String> VIEWS = Map.of(
             "st1-st2-11", "f321c0a883e725611da44154e5849b3b",
-            "st3-st4-12", "108c9457b38f173b7644c79d503a7413");
+            "st3-st4-12", "edd0a80ad342d4d001496f33afc281ed");
 
     private static final Map<String, String> GOLDEN = Map.of(
             "st1-st2-11", "84b867ff8c11b8e4f7829794f01a9171",
-            "st3-st4-12", "c4f37881c958dd1aef5a944677ecb358");
+            "st3-st4-12", "d37cbfd7a8728caf5a907386943c2b52");
 
     @Test
     void sendsAndSumsUpAsBefore() throws Exception {

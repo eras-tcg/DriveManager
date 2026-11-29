@@ -169,12 +169,26 @@
      {
       "activationCondition": "mientras controles 3 o más aliados Rojos",
       "cost": "",
-      "resolution": "esta carta gana fuerza 2 y tiene [[Celeridad]]."
+      "resolution": "esta carta gana fuerza 2."
      }
     ],
     "kind": "continuo",
     "tags": [
      "ofensivo"
+    ]
+   },
+   {
+    "instance": "En Invocación",
+    "effectBlocks": [
+     {
+      "activationCondition": "si controlas 3 o más aliados Rojos",
+      "cost": "",
+      "resolution": "puedes mover esta carta a tu línea frontal."
+     }
+    ],
+    "kind": "disparado",
+    "tags": [
+     "colocar criatura"
     ]
    }
   ],
@@ -598,6 +612,20 @@
     "instance": "En Invocación",
     "effectBlocks": [
      {
+      "activationCondition": "",
+      "cost": "",
+      "resolution": "puedes mover esta carta a tu línea frontal."
+     }
+    ],
+    "kind": "disparado",
+    "tags": [
+     "colocar criatura"
+    ]
+   },
+   {
+    "instance": "En Invocación",
+    "effectBlocks": [
+     {
       "activationCondition": "por efecto",
       "cost": "",
       "resolution": "esa carta gana [[Enfrentar {nivel}:3]] hasta el final del turno."
@@ -610,11 +638,7 @@
    }
   ],
   "inheritEffects": [],
-  "keywordEffects": [
-   {
-    "keyword": "Celeridad"
-   }
-  ],
+  "keywordEffects": [],
   "inheritKeywordEffects": [],
   "rarity": "C",
   "colors": [
@@ -722,13 +746,24 @@
   "colorIdentity": "R",
   "cardNumber": 7,
   "regulation": "A",
-  "effects": [],
-  "inheritEffects": [],
-  "keywordEffects": [
+  "effects": [
    {
-    "keyword": "Celeridad"
+    "instance": "En Invocación",
+    "effectBlocks": [
+     {
+      "activationCondition": "",
+      "cost": "",
+      "resolution": "puedes mover esta carta a tu línea frontal."
+     }
+    ],
+    "kind": "disparado",
+    "tags": [
+     "colocar criatura"
+    ]
    }
   ],
+  "inheritEffects": [],
+  "keywordEffects": [],
   "inheritKeywordEffects": [],
   "specialCost": 1,
   "specialSummonKind": "promotion",

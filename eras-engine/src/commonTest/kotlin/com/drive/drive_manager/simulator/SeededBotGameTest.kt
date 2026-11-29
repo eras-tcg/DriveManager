@@ -56,17 +56,19 @@ class SeededBotGameTest {
          * Taken on the JVM; JavaScript must give the same. 2026-11-29: st1-st2-11, st2-st3-3 and lookahead-st1-st2-4 have a
          * deck with several Iniciadores, so their bot chooses its starter in the game (one SELECT_STARTER more, and the
          * room's version one higher); the final state and the history are the same as before.
+         * Merged with the removal of Celeridad: the six games with a single Iniciador per deck keep Celeridad's sums;
+         * st2-st3-3 takes both changes; st1-st2-11 and lookahead-st1-st2-4 did not change with Celeridad.
          */
         val EXPECTED = mapOf(
             "st1-st2-11" to "3e3966caa20f28fe",
-            "st2-st3-3" to "d9d7846b8fb23901",
-            "st1-st3-2" to "cffe70ada381a09d",
-            "st4-st1-1" to "096328cfdd7cddde",
-            "st3-st4-2" to "370504a7679b0075",
-            "st3-st4-3" to "012ef2842d224700",
-            "st3-st4-5" to "2be551a9bb7c32b3",
+            "st2-st3-3" to "e6eba906a78d05c0",
+            "st1-st3-2" to "f8666a38d52b5d70",
+            "st4-st1-1" to "78a8b58262d7ac22",
+            "st3-st4-2" to "74055e19538b6b46",
+            "st3-st4-3" to "7fd519325f0166a9",
+            "st3-st4-5" to "45bc48e685c6eaaa",
             "lookahead-st1-st2-4" to "d639c4292b76fc2a",
-            "lookahead-st4-st3-6" to "bbeffab038abf819",
+            "lookahead-st4-st3-6" to "cb57a5caf9f587b9",
         )
     }
 }

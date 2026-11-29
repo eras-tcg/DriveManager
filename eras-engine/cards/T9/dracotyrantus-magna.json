@@ -124,14 +124,45 @@
       "maxLevel" : 5
     }
   },
-  "inheritedContinuous" : [ {
+  "inherited" : [ {
+    "id" : "dracotyrantus-magna:hereda-mover-dragon",
+    "moment" : "ON_EVENT",
     "label" : "Todos Los Turnos",
-    "text" : "Heredado de Dracotyrantus Magna: los aliados [dragón] ganan Celeridad.",
-    "keywords" : [ "Celeridad" ],
-    "zone" : "field",
-    "targets" : {
-      "classes" : [ "dragón" ],
-      "cardType" : "creature"
-    }
+    "text" : "Heredado de Dracotyrantus Magna: si un aliado [dragón] es invocado: puedes moverlo a tu línea frontal.",
+    "steps" : [ {
+      "type" : "Do",
+      "action" : {
+        "type" : "Move",
+        "cards" : {
+          "zones" : "eventOnField",
+          "owner" : "YOU",
+          "filter" : {
+            "backOnly" : true
+          },
+          "min" : {
+            "type" : "Fixed",
+            "value" : 1
+          },
+          "max" : {
+            "type" : "Fixed",
+            "value" : 1
+          },
+          "self" : "ANY",
+          "mode" : "ALL"
+        },
+        "to" : "frontLine"
+      }
+    } ],
+    "condition" : {
+      "type" : "Summoned",
+      "side" : "YOU",
+      "filter" : {
+        "classes" : [ "dragón" ],
+        "cardType" : "creature",
+        "backOnly" : true
+      }
+    },
+    "sourceZone" : "field",
+    "limit" : "NONE"
   } ]
 }

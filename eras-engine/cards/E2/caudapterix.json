@@ -77,6 +77,45 @@
       ],
       "sourceZone" : "field",
       "limit" : "NONE"
+    },
+    {
+      "id" : "caudapterix:mover-a-linea-frontal",
+      "moment" : "ON_SUMMON",
+      "label" : "En Invocación",
+      "text" : "Puedes mover esta carta a tu línea frontal.",
+      "steps" : [
+        {
+          "type" : "Do",
+          "action" : {
+            "type" : "Move",
+            "cards" : {
+              "zones" : "backLine",
+              "owner" : "YOU",
+              "filter" : {},
+              "min" : {
+                "type" : "Fixed",
+                "value" : 1
+              },
+              "max" : {
+                "type" : "Fixed",
+                "value" : 1
+              },
+              "self" : "ANY",
+              "mode" : "SELF"
+            },
+            "to" : "frontLine"
+          }
+        }
+      ],
+      "condition" : {
+        "type" : "Not",
+        "condition" : {
+          "type" : "ThisIs",
+          "state" : "IN_FRONT_LINE"
+        }
+      },
+      "sourceZone" : "field",
+      "limit" : "NONE"
     }
   ],
   "inherited" : [
@@ -133,8 +172,8 @@
     }
   ],
   "requirement" : {
-    "summoner": {
-      "level": 1
+    "summoner" : {
+      "level" : 1
     }
   }
 }

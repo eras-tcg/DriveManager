@@ -508,7 +508,7 @@ object Chain {
         return e.id == pick || e.sourceInstanceId == pick
     }
 
-    /** What each card of a group triggered ("Celeridad", "En Destrucción"), for the choice. */
+    /** What each card of a group triggered ("En Invocación", "En Destrucción"), for the choice. */
     @JvmStatic
     @Suppress("UNCHECKED_CAST")
     fun labels(group: List<PendingEffect>): MutableMap<String, String> {
