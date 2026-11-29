@@ -34,10 +34,18 @@ public class FrontContentController {
         this.repo = repo;
     }
 
+    /** The featured decks show their cover card's current image (absent in unit tests: covers as saved). */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.drive.drive_manager.service.DeckCovers covers;
+
     @GetMapping("/home")
     public ResponseEntity<HomeContent> getHome() {
 
         return repo.findAll().stream().findFirst()
+            .map(home -> {
+                if (covers != null && home.getDecks() != null) covers.fill(home.getDecks());
+                return home;
+            })
             .map(ResponseEntity::ok)
             .orElse(ResponseEntity.notFound().build());
     }

@@ -45,6 +45,9 @@ public class ProxyPrintController {
     @Autowired
     private R2Service r2Service;
 
+    @Autowired
+    private com.drive.drive_manager.repository.DriveCardRepository driveCards;
+
     /** The bucket's public address, the same the site loads the images from. */
     @Value("${r2.public-url:}")
     private String r2PublicUrl;
@@ -106,16 +109,19 @@ public class ProxyPrintController {
     }
 
     /**
-     * The card's image: from the bucket's API, or else from its public address (the one the site shows), so a problem
-     * with the API keys does not leave the sheet blank.
+     * The picture the card shows (its image record: the editor's render, or its Drive file): from the bucket's API, or
+     * else from its public address (the one the site shows), so a problem with the API keys does not leave the sheet blank.
      */
     private byte[] image(String cardId) throws Exception {
+        String key = driveCards.findById(cardId).map(com.drive.drive_manager.dto.DriveCard::imageKey)
+                .orElse("cards/" + cardId + ".jpg");
+        if (key == null) throw new IllegalStateException("the card has no image yet");
         try {
-            return r2Service.getImage(cardId);
+            return r2Service.get(key);
         } catch (Exception e) {
             if (r2PublicUrl == null || r2PublicUrl.isBlank()) throw e;
             log.warn("R2 API read failed for card {} ({}); using the public address", cardId, e.toString());
-            HttpRequest request = HttpRequest.newBuilder(URI.create(r2PublicUrl.strip().replaceAll("/+$", "") + "/cards/" + cardId + ".jpg"))
+            HttpRequest request = HttpRequest.newBuilder(URI.create(r2PublicUrl.strip().replaceAll("/+$", "") + "/" + key))
                     .timeout(Duration.ofSeconds(20)).GET().build();
             HttpResponse<byte[]> response = HTTP.send(request, HttpResponse.BodyHandlers.ofByteArray());
             if (response.statusCode() != 200) throw new IllegalStateException("public image answered " + response.statusCode());

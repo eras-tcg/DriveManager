@@ -42,7 +42,7 @@ class DriveCardDeleteTest {
     void aDriveCardIsDeletedEvenWhenR2Fails() {
         DriveCard drive = new DriveCard("drive-1", "E1-B14.jpg", "Ciudad Muerta", 14, "B", "E1", null, null);
         when(repo.findById("drive-1")).thenReturn(Optional.of(drive));
-        doThrow(new RuntimeException("handshake_failure")).when(r2).delete("drive-1");
+        doThrow(new RuntimeException("handshake_failure")).when(r2).delete("cards/drive-1.jpg");
         assertThat(controller.deleteCard("drive-1").getStatusCode().value()).isEqualTo(204);
         verify(repo).deleteById("drive-1");
     }

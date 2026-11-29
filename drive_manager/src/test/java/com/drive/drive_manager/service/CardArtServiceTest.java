@@ -37,6 +37,7 @@ class CardArtServiceTest {
         store = mock(CardArtStore.class);
         images = mock(DriveCardRepository.class);
         service = new CardArtService(cards, store, images);
+        PublicImages.setBase("https://r2/");
         card = new Card();
         card.setId("m1");
         when(cards.findById("m1")).thenReturn(Optional.of(card));
@@ -83,8 +84,8 @@ class CardArtServiceTest {
         assertThat(card.getArtKey()).isNull();
         service.setRender("m1", jpg);
         verify(store).delete(first);
-        when(store.get(card.getRenderKey())).thenReturn(jpg);
-        assertThat(service.getRender("m1")).get().extracting(CardArtService.Art::type).isEqualTo("image/jpeg");
+        // Public: its address is the bucket's, by its versioned key
+        assertThat(service.renderUrl("m1")).contains("https://r2/" + card.getRenderKey());
     }
 
     @Test
@@ -100,8 +101,9 @@ class CardArtServiceTest {
         assertThat(image.getId()).isEqualTo("web-m1");
         assertThat(image.fromWeb()).isTrue();
         assertThat(List.of(image.getName(), image.getEdition(), image.getColorIdentity(), image.getNumber())).containsExactly("Bea", "ST2", "G", 1);
-        // Its image is the editor's finished card, served by the cards' API
-        assertThat(image.imageUrl("https://cdn.example")).startsWith("/api/cards/m1/render?v=");
+        // Its image is the editor's finished card, straight from R2 by its key
+        assertThat(image.getRenderKey()).isEqualTo(card.getRenderKey());
+        assertThat(image.imageUrl("https://cdn.example")).isEqualTo("https://cdn.example/" + card.getRenderKey());
     }
 
     @Test
@@ -125,8 +127,7 @@ class CardArtServiceTest {
         assertThat(card.getRenderKey()).isNull();
         service.setShine("m1", png);
         verify(store).delete(first);
-        when(store.get(card.getShineKey())).thenReturn(png);
-        assertThat(service.getShine("m1")).get().extracting(CardArtService.Art::type).isEqualTo("image/png");
+        assertThat(service.shineUrl("m1")).contains("https://r2/" + card.getShineKey());
         // Only a PNG: its gloss and gold are masks
         byte[] jpg = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0, 0, 0, 0, 0, 0, 0, 0, 0};
         assertThatThrownBy(() -> service.setShine("m1", jpg)).isInstanceOf(IllegalArgumentException.class);
@@ -140,8 +141,7 @@ class CardArtServiceTest {
         assertThat(first).matches("card-creature/m1/[0-9]+[.]png");
         service.setCreature("m1", png);
         verify(store).delete(first);
-        when(store.get(card.getCreatureKey())).thenReturn(png);
-        assertThat(service.getCreature("m1")).get().extracting(CardArtService.Art::type).isEqualTo("image/png");
+        assertThat(service.creatureUrl("m1")).contains("https://r2/" + card.getCreatureKey());
         // Only a PNG: it needs its transparency
         byte[] jpg = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0, 0, 0, 0, 0, 0, 0, 0, 0};
         assertThatThrownBy(() -> service.setCreature("m1", jpg)).isInstanceOf(IllegalArgumentException.class);
@@ -178,10 +178,9 @@ class CardArtServiceTest {
     }
 
     @Test
-    void aMissingFileIsNoImage() {
-        card.setRenderKey("card-render/m1/1.jpeg");
-        when(store.get("card-render/m1/1.jpeg")).thenThrow(new RuntimeException("no such file"));
-        assertThat(service.getRender("m1")).isEmpty();
+    void aCardWithoutRenderHasNoRenderAddress() {
+        assertThat(service.renderUrl("m1")).isEmpty();
+        assertThat(service.renderUrl("missing")).isEmpty();
     }
 
     @Test
@@ -197,12 +196,26 @@ class CardArtServiceTest {
         verify(images).deleteById("web-m1");
         verify(images).saveAll(List.of(drive));
         assertThat(drive.getRenderOf()).isEqualTo("m1");
-        assertThat(drive.imageUrl("https://r2")).startsWith("/api/cards/m1/render?v=");
+        // The record carries the render's key: its address is the public one, no look-up
+        assertThat(drive.getRenderKey()).isEqualTo(card.getRenderKey());
+        assertThat(drive.imageUrl("https://r2")).isEqualTo("https://r2/" + card.getRenderKey());
+        assertThat(drive.imageKey()).isEqualTo(card.getRenderKey());
+    }
+
+    @Test
+    void aRecordSavedBeforeKeysGoesToTheCardsApi() {
+        DriveCard drive = new DriveCard("drive-id", "E2-B11-VA-7.jpg", "VA 7", 11, "B", "E2", null, java.time.Instant.ofEpochMilli(5));
+        drive.setRenderOf("m1");
+        assertThat(drive.imageUrl("https://r2")).isEqualTo("/api/cards/m1/render?v=5");
+        DriveCard web = new DriveCard("web-m2", null, "X", 1, "B", "E2", null, null, DriveCard.WEB);
+        assertThat(web.imageUrl("https://r2")).isEqualTo("/api/cards/m2/render");
+        assertThat(web.imageKey()).isNull();
     }
 
     @Test
     void aDriveImageWithoutRenderIsServedFromR2() {
         DriveCard drive = new DriveCard("drive-id", "E2-B11-VA-7.jpg", "VA 7", 11, "B", "E2", null, null);
         assertThat(drive.imageUrl("https://r2")).isEqualTo("https://r2/cards/drive-id.jpg");
+        assertThat(drive.imageKey()).isEqualTo("cards/drive-id.jpg");
     }
 }

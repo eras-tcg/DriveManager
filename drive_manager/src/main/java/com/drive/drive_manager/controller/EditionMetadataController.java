@@ -23,7 +23,7 @@ import java.util.Map;
  * POST   /api/drive/editions              — create/update
  * DELETE /api/drive/editions/{editionId}  — delete
  * PUT    /api/drive/editions/{editionId}/image       — the cover chosen on the site (the image is the body)
- * GET    /api/drive/editions/image/{file}            — a cover kept in the local folder (local development)
+ * GET    /api/drive/editions/image/{file}            — redirects to the cover's public address (covers saved with this path)
  * PUT    /api/drive/editions/{editionId}/hidden      — hides it (in development) or shows it: {hidden: true|false}
  *
  * A hidden edition, and the sub-editions of a hidden one, are listed only to admins and testers ({@link HiddenEditions}).
@@ -78,13 +78,10 @@ public class EditionMetadataController {
 
     @GetMapping("/image/{file}")
     public ResponseEntity<byte[]> image(@PathVariable String file) {
-        // Each cover has its own name: it can be kept for good
-        return covers.get(file)
-                .map(bytes -> ResponseEntity.ok()
-                        .contentType(org.springframework.http.MediaType.parseMediaType(
-                                "image/" + file.substring(file.lastIndexOf('.') + 1)))
-                        .cacheControl(org.springframework.http.CacheControl.maxAge(java.time.Duration.ofDays(365)))
-                        .body(bytes))
+        // Covers saved with this path (uploaded from a local folder) live in R2 under the same name
+        return covers.publicUrl(file)
+                .map(url -> ResponseEntity.status(org.springframework.http.HttpStatus.FOUND)
+                        .location(java.net.URI.create(url)).<byte[]>build())
                 .orElse(ResponseEntity.notFound().build());
     }
 
