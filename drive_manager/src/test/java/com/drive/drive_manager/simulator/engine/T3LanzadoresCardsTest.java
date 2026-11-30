@@ -191,6 +191,16 @@ class T3LanzadoresCardsTest extends CardBatchSupport {
     }
 
     @Test
+    void eirisWithoutMaterialsDoesNotActivate() {
+        // Its cost "tributa todos los materiales" moves nothing: it cannot be paid, so the mandatory effect is not activated
+        CardSlot eiris = onField(host, eiris("ei"));
+        EffectEngine.record(room, GameEvent.SPECIAL_SUMMON, "host", eiris, "hand", "field", null, java.util.Map.of("summonType", "materialization"), "invoca");
+        Chain.advance(room);
+        assertThat(room.getPrompt()).isNull();
+        assertThat(host.getLifeStack()).allMatch(CardSlot::isFaceDown);
+    }
+
+    @Test
     void eirisMaterializationTakesOneOrTwoAllies() {
         onField(host, lz("s2", "Invocador", 2, 2, 3, "B"));
         onField(host, card("a1", "Aliado Uno", 1, 1, "B"));

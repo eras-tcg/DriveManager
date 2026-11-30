@@ -355,15 +355,40 @@ class T1AngelesCardsTest extends CardBatchSupport {
     }
 
     @Test
-    void samaelWithoutMaterialsStillPlacesAnAngel() {
-        // "tributar todos los materiales" with none is an empty action: the cost counts as paid (designer, 2026-11-13)
+    void samaelWithoutMaterialsIsNotOffered() {
+        // "tributar todos los materiales" with none is no action: the cost cannot be paid (designer, 2026-11-30, replaces 2026-11-13)
         CardSlot samael = onField(host, fallen("sa", "Samael el Fuego de la Destrucción", 6, 4));
+        CardSlot three = angel("a3", "Ángel Tres", 3, 3);
+        host.getTributeZone().add(three);
+        endOfHostTurn();
+        assertThat(room.getPrompt() == null || !room.getPrompt().getValidIds().contains(samael.getInstanceId())).isTrue();
+        assertThat(host.getField()).doesNotContain(three);
+        assertThat(host.getTributeZone()).contains(three);
+    }
+
+    @Test
+    void urielWithoutMaterialsIsNotOffered() {
+        CardSlot uriel = onField(host, angel("ur", "Uriel el Fuego de la Esperanza", 6, 4));
+        CardSlot two = fallen("f2", "Caído Dos", 2, 2);
+        host.getTributeZone().add(two);
+        endOfHostTurn();
+        assertThat(room.getPrompt() == null || !room.getPrompt().getValidIds().contains(uriel.getInstanceId())).isTrue();
+        assertThat(host.getField()).doesNotContain(two);
+    }
+
+    @Test
+    void samaelWithOneMaterialTributesItAndPlacesAnAngel() {
+        CardSlot samael = onField(host, fallen("sa", "Samael el Fuego de la Destrucción", 6, 4));
+        CardSlot material = card("m1", "M1", 1, 1, "R");
+        samael.getMaterials().add(material);
         CardSlot three = angel("a3", "Ángel Tres", 3, 3);
         host.getTributeZone().add(three);
         endOfHostTurn();
         accept(samael);
         answer("a3");
         assertThat(host.getField()).contains(three);
+        assertThat(host.getTributeZone()).contains(material);
+        assertThat(samael.getMaterials()).isEmpty();
     }
 
     @Test

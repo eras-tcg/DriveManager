@@ -17,7 +17,8 @@ import com.drive.drive_manager.simulator.room.CardSlot
 
 /**
  * Cards go to a zone. Picking them is not a target: an effect that says "elige" uses Select first. A cost needs the whole
- * amount (`possible`); at resolution as many as there are move (designer ruling 2026-11-01).
+ * amount (`possible`); at resolution as many as there are move (designer ruling 2026-11-01). A cost that moves nothing
+ * ("tributa todos los materiales de esta carta" with none) is not an action: it cannot be paid (designer, 2026-11-30).
  */
 class MoveHandler : ActionHandler<Move> {
 
@@ -26,8 +27,6 @@ class MoveHandler : ActionHandler<Move> {
         // Its cards depend on the ally chosen by an action before it, which has not been chosen yet
         if (selector.waitsFor(Memory.SUBJECT) && ctx.saved(Memory.SUBJECT).isEmpty()) return true
         if (selector.zones!! == "looked" || selector.fromMemory()) return true
-        // "tributa todos los materiales de esta carta" with none: an empty action, still done (designer, Samael): a cost paid
-        if (selector.mode() == Selector.Mode.ALL && ctx.amount(selector.min) <= 0 && selector.self() != Selector.Self.REQUIRE) return true
         // "hasta N" whose N is under what it needs (no enemy to choose for the materials tributed): it cannot be paid
         // (only those bounded by what there is to choose: an amount read from the effect, LastCount, is not known yet)
         val bounded = selector.max is Amount.Least || selector.max is Amount.Targetable
