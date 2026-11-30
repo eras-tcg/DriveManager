@@ -72,7 +72,7 @@
       "id" : "uzume:final-del-turno",
       "moment" : "ON_EVENT",
       "label" : "Turno Aliado",
-      "text" : "Al final del turno: puedes enviar 5 de tus tributos Verdes o [shogún] al fondo de tu mazo y elegir 1 enemigo; este no se puede reactivar durante el próximo turno oponente.",
+      "text" : "Una vez por turno: al final del turno: puedes enviar 5 de tus tributos Verdes o [shogún] al fondo de tu mazo y elegir 1 enemigo; este no se puede reactivar durante el próximo turno oponente.",
       "cost" : [
         {
           "type" : "Do",

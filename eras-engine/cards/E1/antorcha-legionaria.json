@@ -5,7 +5,7 @@
       "id" : "antorcha-legionaria:final-del-turno",
       "moment" : "ON_EVENT",
       "label" : "Turno Aliado",
-      "text" : "Al final del turno, si esta carta está en tu línea frontal y controlas 3 o más [legionarios]: puedes invocar 1 [legionario] de tu mano reduciendo su coste en 1.",
+      "text" : "(1) Al final del turno, si esta carta está en tu línea frontal y controlas 3 o más [legionarios]: puedes invocar 1 [legionario] de tu mano reduciendo su coste en 1.",
       "steps" : [
         {
           "type" : "IfCondition",

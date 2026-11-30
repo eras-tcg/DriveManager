@@ -30,7 +30,7 @@
     "moment" : "ON_EVENT",
     "mandatory" : true,
     "label" : "Turno Aliado",
-    "text" : "Al final del turno: reactiva esta carta y hasta 2 aliados Verdes nivel 2 o menor.",
+    "text" : "Una vez por turno: al final del turno: reactiva esta carta y hasta 2 aliados Verdes nivel 2 o menor.",
     "steps" : [ {
       "type" : "Do",
       "action" : {

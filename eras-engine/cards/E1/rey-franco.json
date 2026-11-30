@@ -64,7 +64,7 @@
       "id" : "rey-franco:final-del-turno",
       "moment" : "ON_EVENT",
       "label" : "Turno Aliado",
-      "text" : "Al final del turno: 1 aliado puede invocar por Ascenso una criatura de tu mano reduciendo el coste especial en 2.",
+      "text" : "Una vez por turno: al final del turno: 1 aliado puede invocar por Ascenso una criatura de tu mano reduciendo el coste especial en 2.",
       "steps" : [
         {
           "type" : "Do",

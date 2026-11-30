@@ -6,7 +6,7 @@
       "moment" : "ON_EVENT",
       "mandatory" : true,
       "label" : "Turno Aliado",
-      "text" : "Al final del turno: reactiva hasta 3 aliados con \"Primera Línea\" en su nombre.",
+      "text" : "Una vez por turno: al final del turno: reactiva hasta 3 aliados con \"Primera Línea\" en su nombre.",
       "steps" : [
         {
           "type" : "Do",

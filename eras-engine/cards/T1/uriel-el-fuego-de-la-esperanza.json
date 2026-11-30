@@ -43,7 +43,7 @@
       "id" : "uriel:turno-aliado",
       "moment" : "ON_EVENT",
       "label" : "Turno Aliado",
-      "text" : "Al final del turno: puedes tributar todos los materiales de esta carta; coloca un [ángel caído] nivel 3 o menor de tus Tributos en tu Línea frontal.",
+      "text" : "Una vez por turno: al final del turno: puedes tributar todos los materiales de esta carta; coloca un [ángel caído] nivel 3 o menor de tus Tributos en tu Línea frontal.",
       "cost" : [
         {
           "type" : "Do",

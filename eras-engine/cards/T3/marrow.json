@@ -98,7 +98,7 @@
       "moment": "ON_EVENT",
       "mandatory": true,
       "label": "Todos Los Turnos",
-      "text": "Al final del turno, si esta carta está en tu línea frontal: tributa una vida bocarriba oponente.",
+      "text": "Una vez por turno: al final del turno, si esta carta está en tu línea frontal: tributa una vida bocarriba oponente.",
       "steps": [
         {
           "type": "IfCondition",

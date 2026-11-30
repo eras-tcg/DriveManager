@@ -198,15 +198,18 @@ class LocalMatchTest {
         val EXPECTED_WITH_LINKS = mapOf(
             "st1-st1-1-easy" to "d0179595641a6356",
             "st2-st3-2-easy" to "e1f1b65605dca75e",
-            "st4-st1-3-easy" to "714c5a50ef55048d",
-            "st3-st4-5-normal" to "a4e8b3a3a49a91cd",
+            // 2026-11-30: only the card texts changed («Una vez por turno: …» in 15 end-of-turn cards; approved by the owner)
+            "st4-st1-3-easy" to "d79302158ef55d49",
+            // 2026-11-30: only the card texts changed («Una vez por turno: …» in 15 end-of-turn cards; approved by the owner)
+            "st3-st4-5-normal" to "0c16ef8967e485a9",
         )
 
         /** Taken on the JVM; JavaScript must give the same. */
         val EXPECTED = mapOf(
             "st1-st1-1-easy" to "dcdd1cabac30624f",
             "st2-st3-2-easy" to "ed7393d1b2416b92",
-            "st4-st1-3-easy" to "7fde15c2f3137963",
+            // 2026-11-30: only the card texts changed («Una vez por turno: …» in 15 end-of-turn cards; approved by the owner)
+            "st4-st1-3-easy" to "4f75cd1ea8b7dcef",
             "st3-st4-5-normal" to "21d09f16946c6bde",
         )
     }
