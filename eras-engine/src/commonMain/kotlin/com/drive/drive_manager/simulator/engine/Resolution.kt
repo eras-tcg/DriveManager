@@ -63,8 +63,10 @@ object Resolution {
         val script = script(effect)
         val steps = script.steps!!
         if (effect.stepIndex >= steps.size) {
-            record(room, GameEvent.EFFECT_RESOLVED, effect.controllerId, null, null, null, effect, null,
-                "Se resuelve " + (if (effect.link > 0) "la Cadena " + effect.link + ": " else "") + effect.label + " de " + effect.sourceName)
+            record(room, GameEvent.EFFECT_RESOLVED, effect.controllerId, null, null, null, effect,
+                if (effect.delayed) frozenMapOf<String, Any?>("delayed", true) else null,
+                "Se resuelve " + (if (effect.link > 0) "la Cadena " + effect.link + ": " else "") + (if (effect.delayed) "el efecto diferido " else "") +
+                    effect.label + " de " + effect.sourceName)
             room.chain.removeAt(room.chain.size - 1)
             if (script.moment == EffectScript.Moment.ON_PLAY) utilityToDiscard(room, effect)
             // The room as this link left it, for whoever shows each link's effects as it resolves

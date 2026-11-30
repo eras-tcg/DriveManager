@@ -32,6 +32,11 @@ import static org.assertj.core.api.Assertions.assertThat;
  * when a deck has several Iniciadores (st1-st2-11: the bot's SELECT_STARTER, one update more), and a player's view leaves
  * out the rival's deck list (both games' views). Merged with the removal of Celeridad: st3-st4-12 takes both changes
  * (Celeridad moved it by itself); st1-st2-11 did not change with Celeridad and keeps the starter's sums.
+ * The end phase in rounds (designer, 2026-11-29): st3-st4-12 has two end phases where something was chained, each
+ * followed by a second round (one TURN_END more, "vuelta 2", and in one of them Rey Franco says again it cannot be
+ * activated); the game plays the same actions to the same winner, only the ids after those lines moved by one.
+ * Later that day, without the general guard (each end-of-turn effect is "una vez por turno" by its limit): the same
+ * timeline and history; only the ids moved (an effect its limit stops is still made, with its id, before it is left out).
  */
 @Tag("deep")
 class SimulatorJsonTest {
@@ -40,11 +45,13 @@ class SimulatorJsonTest {
     /** Per game: what each player is sent of every update (StateMask.forViewer, as a player and as an editor), summed up. */
     private static final Map<String, String> VIEWS = Map.of(
             "st1-st2-11", "f321c0a883e725611da44154e5849b3b",
-            "st3-st4-12", "edd0a80ad342d4d001496f33afc281ed");
+            // 2026-11-30: only the card texts changed («Una vez por turno: …» in 15 end-of-turn cards; approved by the owner)
+            "st3-st4-12", "672a12e45cc3fb929f42d6a11ed8b72e");
 
     private static final Map<String, String> GOLDEN = Map.of(
             "st1-st2-11", "84b867ff8c11b8e4f7829794f01a9171",
-            "st3-st4-12", "d37cbfd7a8728caf5a907386943c2b52");
+            // 2026-11-30: only the card texts changed («Una vez por turno: …» in 15 end-of-turn cards; approved by the owner)
+            "st3-st4-12", "b7aee484f4f4c8b6a751deb7b2941ce3");
 
     @Test
     void sendsAndSumsUpAsBefore() throws Exception {

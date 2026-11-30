@@ -6,8 +6,16 @@
       "moment" : "ON_EVENT",
       "mandatory" : true,
       "label" : "Turno Aliado",
-      "text" : "Al final del turno, si esta carta está en tu línea frontal: reactiva hasta 2 aliados.",
+      "text" : "Una vez por turno: al final del turno, si esta carta está en tu línea frontal: reactiva hasta 2 aliados.",
       "steps" : [
+        {
+          "type" : "IfCondition",
+          "condition" : {
+            "type" : "ThisIs",
+            "state" : "IN_FRONT_LINE"
+          },
+          "covers" : 1
+        },
         {
           "type" : "Do",
           "action" : {
@@ -46,7 +54,7 @@
       },
       "sourceZone" : "field",
       "allyTurn" : true,
-      "limit" : "NONE"
+      "limit" : "ONCE_PER_TURN"
     }
   ],
   "requirement" : {

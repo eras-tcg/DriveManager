@@ -53,9 +53,9 @@ class RoomCopyTest {
             PendingEffect.class, "id scriptId controllerId sourceInstanceId sourceFieldSeq sourceName label text triggerSeq link "
                     + "inheritedFromName inheritedFromImage costIndex targetIds repeatsDone resolutionId stepIndex sequenceIndex saved "
                     + "subjectId ritualTargetId ritualSummonerId summonedId looked ordered confirmed lastDone lastCount lastTributed "
-                    + "keepOnField passed priorityDone",
+                    + "keepOnField passed priorityDone delayed",
             Prompt.class, "id kind playerId effectId purpose sourceName sourceImageUrl title instruction chosenLabel cards validIds "
-                    + "min max reorderRest restToTop subjectId summonerId cardLabels effects effectText maxLevelSum exactOrNone distinctLevels "
+                    + "min max reorderRest restToTop subjectId summonerId cardLabels effects effectText maxLevelSum exactOrNone delayed distinctLevels "
                     + "requiredIds topOrBottom",
             Combat.class, "attackerId attackerOwnerId defenderId targetId blockerId step phase byEffect provokeAsked blockAsked "
                     + "hitsLeft untilEndOfAttack enemyDestroyed skipBlock damageReplaceAsked damageTributeAskedAt");

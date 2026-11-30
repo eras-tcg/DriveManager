@@ -450,14 +450,29 @@ class E1IntegrationTest {
         host.getHand().add(starter);
         host.getHand().add(card("other", "Otra", 1, 1, "G"));
         onField(guest, card("en", "Enemigo", 1, 1, "R"), FRONT);
+        for (int i = 1; i <= 5; i++) guest.getLifeStack().add(card("gl" + i, "Vida " + i, 1, 1, "R"));
         CombatRules.attackByPlayer(room, "host", "dr", null);
         Answers.answer(room, "host", room.getPrompt().getId(), List.of("dr"), List.of());
         Prompt place = room.getPrompt();
         assertThat(place.getValidIds()).containsExactly("st");
         Answers.answer(room, "host", place.getId(), List.of("st"), List.of());
         assertThat(host.getField()).contains(starter);
-        assertThat(starter.isReturnAtTurnEnd()).isTrue();
         assertThat(EffectEngine.inFrontLine(starter)).isFalse();
+        // "Al final del turno súbela a tu mano": a delayed effect, in the end phase of this turn (designer, 2026-11-29)
+        for (int i = 0; i < 20 && room.getPrompt() != null; i++) {
+            Prompt p = room.getPrompt();
+            Answers.answer(room, p.getPlayerId(), p.getId(), List.of(), List.of());
+        }
+        assertThat(host.getField()).contains(starter);
+        assertThat(com.drive.drive_manager.simulator.actions.TurnActions.handleEnterEndPhase(room, "host").getError()).isNull();
+        for (int i = 0; i < 20 && room.getPrompt() != null; i++) {
+            Prompt p = room.getPrompt();
+            Answers.answer(room, p.getPlayerId(), p.getId(), List.of(), List.of());
+        }
+        assertThat(host.getHand()).contains(starter);
+        assertThat(room.getTimeline()).anyMatch(e -> GameEvent.EFFECT_ACTIVATED.equals(e.getType())
+                && Boolean.TRUE.equals(e.getData().get("delayed")) && "janne:hereda-final-del-turno".equals(e.getData().get("scriptId")));
+        assertThat(room.getEventLog()).anyMatch(l -> l.getText().contains("efecto diferido"));
     }
 
     @Test

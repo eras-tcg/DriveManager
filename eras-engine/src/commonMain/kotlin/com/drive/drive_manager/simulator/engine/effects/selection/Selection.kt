@@ -111,6 +111,14 @@ object Selection {
                 }
                 continue
             }
+            // "súbela a tu mano" (the rest of an effect, later): of what the memory has, only what is still on the field
+            if (zone.startsWith("savedOnField:")) {
+                if (!enemy) for (id in ctx.saved(zone.substring("savedOnField:".length))) {
+                    val card = ctx.find(id)
+                    if (card != null && ctx.onField(card)) into.add(card)
+                }
+                continue
+            }
             if (zone.startsWith("saved:")) {
                 if (!enemy) for (id in ctx.saved(zone.substring("saved:".length))) {
                     val card = ctx.find(id)

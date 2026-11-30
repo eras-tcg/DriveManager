@@ -38,8 +38,8 @@ object TurnActions {
         }
         room.currentPhase = "END_PHASE"
         TurnRules.turnEnding(room, userId)
-        // Rule 8.3: the end phase is closed: once its move up and its triggers are done, the turn ends by itself
-        if (room.isEngineBusy()) {
+        // Rule 8.3: the end phase is closed: once its move up and its rounds of triggers are done, the turn ends by itself
+        if (!TurnRules.endPhaseOver(room)) {
             room.endTurnPending = true
             return GameStateUpdate.from(room, ActionType.ENTER_END_PHASE, userId)
         }

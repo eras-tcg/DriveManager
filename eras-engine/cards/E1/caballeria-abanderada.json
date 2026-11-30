@@ -122,7 +122,7 @@
       "moment" : "ON_EVENT",
       "mandatory" : true,
       "label" : "Turno Aliado",
-      "text" : "Al final del turno: reactiva esta carta y hasta 2 aliados.",
+      "text" : "Una vez por turno: al final del turno: reactiva esta carta y hasta 2 aliados.",
       "steps" : [
         {
           "type" : "Do",
@@ -177,7 +177,7 @@
       },
       "allyTurn" : true,
       "sourceZone" : "field",
-      "limit" : "NONE"
+      "limit" : "ONCE_PER_TURN"
     }
   ],
   "requirement" : {

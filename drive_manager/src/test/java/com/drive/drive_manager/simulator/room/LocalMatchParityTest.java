@@ -95,7 +95,7 @@ class LocalMatchParityTest {
         samples.put("GameEvent", new GameEvent());
         samples.put("PendingEffect", new PendingEffect());
         samples.put("Prompt", new Prompt());
-        samples.put("OfferedEffect", new Prompt.OfferedEffect(null, null, null, null, null, null, null));
+        samples.put("OfferedEffect", new Prompt.OfferedEffect(null, null, null, null, null, null, null, false));
         samples.put("Combat", new Combat());
         samples.put("Activatable", new Chain.Activatable(null, null, null, null));
         Map<String, List<String>> jackson = new LinkedHashMap<>();

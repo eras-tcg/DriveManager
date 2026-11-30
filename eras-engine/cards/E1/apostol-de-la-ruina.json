@@ -72,7 +72,7 @@
       "id" : "apostol-de-la-ruina:final-del-turno",
       "moment" : "ON_EVENT",
       "label" : "Todos Los Turnos",
-      "text" : "Al final del turno, si tienes 20 o más tributos Violeta o [espectro]: puedes enviar 10 al fondo de tu mazo; esta carta inflige daño directo.",
+      "text" : "Una vez por turno: al final del turno, si tienes 20 o más tributos Violeta o [espectro]: puedes enviar 10 al fondo de tu mazo; esta carta inflige daño directo.",
       "cost" : [
         {
           "type" : "Do",
@@ -147,7 +147,7 @@
         ]
       },
       "sourceZone" : "field",
-      "limit" : "NONE"
+      "limit" : "ONCE_PER_TURN"
     }
   ],
   "requirement" : {

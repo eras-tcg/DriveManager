@@ -284,6 +284,7 @@ class RoomCopy private constructor(
         c.keepOnField = o.keepOnField
         c.passed = set(o.passed)!!
         c.priorityDone = o.priorityDone
+        c.delayed = o.delayed
         return c
     }
 
@@ -316,6 +317,7 @@ class RoomCopy private constructor(
         c.effectText = o.effectText
         c.maxLevelSum = o.maxLevelSum
         c.exactOrNone = o.exactOrNone
+        c.delayed = o.delayed
         c.distinctLevels = o.distinctLevels
         c.requiredIds = list(o.requiredIds)
         c.topOrBottom = o.topOrBottom

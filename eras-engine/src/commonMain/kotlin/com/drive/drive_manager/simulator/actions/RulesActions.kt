@@ -5,6 +5,7 @@ import com.drive.drive_manager.simulator.actions.TurnActions.passTurn
 import com.drive.drive_manager.simulator.actions.ZoneActions.cardLabel
 import com.drive.drive_manager.simulator.actions.ZoneActions.getZone
 import com.drive.drive_manager.simulator.actions.ZoneActions.zoneLabel
+import com.drive.drive_manager.simulator.engine.TurnRules
 import com.drive.drive_manager.simulator.engine.Answers
 import com.drive.drive_manager.simulator.engine.Chain
 import com.drive.drive_manager.simulator.engine.CombatRules
@@ -40,8 +41,8 @@ object RulesActions {
     fun handleResolvePrompt(room: GameRoom, userId: String?, action: GameAction): GameStateUpdate {
         val error = Answers.answer(room, userId, action.getString("promptId"), action.getStringList("chosen"), action.getStringList("order"))
         if (error != null) return GameStateUpdate.error(room.roomId, error)
-        // The end phase's move up was answered: the turn that was being ended ends now
-        if (room.endTurnPending && !room.isEngineBusy()) return passTurn(room, room.currentTurnUserId)
+        // The end phase's move up and its rounds of triggers are done: the turn that was being ended ends now
+        if (room.endTurnPending && !room.isEngineBusy() && TurnRules.endPhaseOver(room)) return passTurn(room, room.currentTurnUserId)
         // The start of the turn is done (its move up answered, its effects resolved): the main phase begins
         if (room.startPhasePending && !room.isEngineBusy()) {
             room.startPhasePending = false

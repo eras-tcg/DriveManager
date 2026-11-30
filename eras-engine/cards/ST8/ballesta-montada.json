@@ -5,7 +5,7 @@
       "id" : "ballesta-montada:final-del-turno",
       "moment" : "ON_EVENT",
       "label" : "Turno Aliado",
-      "text" : "Al final del turno: esta carta activa puede atacar al oponente sin agotarse.",
+      "text" : "Una vez por turno: al final del turno: esta carta activa puede atacar al oponente sin agotarse.",
       "steps" : [
         {
           "type" : "Do",
@@ -43,7 +43,7 @@
       },
       "sourceZone" : "field",
       "allyTurn" : true,
-      "limit" : "NONE"
+      "limit" : "ONCE_PER_TURN"
     }
   ],
   "requirement" : {

@@ -61,7 +61,9 @@ enum class PromptPurpose {
      */
     REPLACE_SACRIFICE,
     /** "en su lugar, puedes destruir un aliado enlazado a esta carta": the member of its formation destroyed instead. */
-    REPLACE_DESTROY;
+    REPLACE_DESTROY,
+    /** The end phase: apply one of your delayed effects, chain the end-of-turn effects, or pass (designer, 2026-11-29). */
+    END_PHASE_CHOICE;
 
     /** The purpose string the prompt carries. */
     fun id(): String = name

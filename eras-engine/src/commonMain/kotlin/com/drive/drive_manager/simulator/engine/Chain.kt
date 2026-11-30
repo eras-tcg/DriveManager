@@ -29,6 +29,7 @@ import com.drive.drive_manager.simulator.engine.Resolution.utilityToDiscard
 import com.drive.drive_manager.simulator.engine.StepHelpers.pick
 import com.drive.drive_manager.simulator.engine.StepHelpers.prompt
 import com.drive.drive_manager.simulator.engine.Summons.completeAscension
+import com.drive.drive_manager.simulator.platform.Platform
 import com.drive.drive_manager.simulator.room.CardSlot
 import com.drive.drive_manager.simulator.room.GameRoom
 import com.drive.drive_manager.simulator.room.PlayerState
@@ -68,7 +69,9 @@ object Chain {
                 if (!Resolution.run(room, top, script(top).cost!![top.costIndex])) top.costIndex = top.costIndex + 1
             } else if (chain.isEmpty() && !room.pendingEvents.isEmpty()) {
                 queueTriggers(room)
-            } else if (!resolving && !room.triggerQueue.isEmpty()) {
+            } else if (!resolving && !room.triggerQueue.isEmpty() && canJoinNow(room)) {
+                // The end phase with delayed effects pending: who applies one, or opens the chain of the regular ones
+                if (room.chain.isEmpty() && TurnRules.endPhaseChoice(room)) continue
                 activateNext(room)
             } else if (!chain.isEmpty()) {
                 if (offerPriority(room)) return
@@ -354,7 +357,10 @@ object Chain {
         return (if (mandatory) 0 else 2) + (if (mine) 0 else 1)
     }
 
-    /** The effects at the head of the trigger queue with the same [rank] as the first one (one group of rule 11.7.0.5), in order. */
+    /**
+     * The effects at the head of the trigger queue with the same [rank] as the first one (one group of rule 11.7.0.5), in
+     * order; with a chain already open, only those that may join it ([joinable]).
+     */
     @JvmStatic
     fun headGroup(room: GameRoom): MutableList<PendingEffect> {
         val queue = room.triggerQueue
@@ -362,9 +368,36 @@ object Chain {
         val group: MutableList<PendingEffect> = ArrayList()
         for (e in queue) {
             if (rank(e, room.currentTurnUserId) != head) break
-            group.add(e)
+            if (joinable(room, e)) group.add(e)
         }
         return group
+    }
+
+    /**
+     * Designer, 2026-11-29: a delayed effect (the rest of an earlier one, "al final del turno: …") opens its own chain. It is
+     * not chained in response to a link, and nothing triggered is chained to it. The player still chooses among the delayed
+     * and the other effects of a group which goes first.
+     */
+    @JvmStatic
+    fun joinable(room: GameRoom, e: PendingEffect): Boolean {
+        // The chain of the regular effects is being opened (TurnRules.endPhaseChoice): no delayed one in it
+        if (room.chain.isEmpty()) return !(e.delayed && room.usedThisTurn.contains(TurnRules.END_PHASE_REGULARS))
+        return !e.delayed && room.chain.none { it.delayed }
+    }
+
+    /**
+     * Some effect of the group at the head of the trigger queue may be chained now; else the chain open resolves first and
+     * the rest form the next one (the groups keep their order, rule 11.7.0.5). The ones that may join go to the head.
+     */
+    @JvmStatic
+    fun canJoinNow(room: GameRoom): Boolean {
+        if (room.chain.isEmpty()) return true
+        val group = headGroup(room)
+        if (group.isEmpty()) return false
+        val queue = room.triggerQueue
+        queue.removeAll(group)
+        queue.addAll(0, group)
+        return true
     }
 
     /** Mandatory effects go straight into the chain; optional ones ask their controller first. */
@@ -498,7 +531,7 @@ object Chain {
         prompt.cardLabels = labels(group)
         // An inherited effect: the Recurso that gives it is shown on the card
         prompt.effects = group.map { e ->
-            Prompt.OfferedEffect(e.id, e.sourceInstanceId, e.sourceName, e.label, e.text, e.inheritedFromName, e.inheritedFromImage)
+            Prompt.OfferedEffect(e.id, e.sourceInstanceId, e.sourceName, e.label, e.text, e.inheritedFromName, e.inheritedFromImage, e.delayed)
         }
     }
 
@@ -523,10 +556,19 @@ object Chain {
         val script = script(effect)
         Limit.take(script.limit, room.usedThisTurn, usageKey(effect, script))
         effect.link = room.chain.size + 1
+        // The end phase: something was chained in this round, so another round follows (TurnRules.endPhaseOver)
+        if ("END_PHASE" == room.currentPhase) {
+            room.usedThisTurn.add(TurnRules.END_PHASE_CHAINED)
+            // Something is done: the turn player chooses first again, and nobody has passed (TurnRules.endPhaseChoice)
+            room.usedThisTurn.removeAll { it.startsWith(TurnRules.END_PHASE_PASSED) || it == TurnRules.END_PHASE_FORCED }
+            if (!effect.delayed) room.usedThisTurn.remove(TurnRules.END_PHASE_REGULARS)
+        }
+        val data = frozenMapOf<String, Any?>("label", effect.label, "link", effect.link, "sourceId", effect.sourceInstanceId,
+            "sourceName", effect.sourceName, "scriptId", effect.scriptId)
+        // A delayed effect (the rest of an earlier one, "al final del turno: …"): said so, for the board's clock and the history
         record(room, GameEvent.EFFECT_ACTIVATED, effect.controllerId, null, null, null, effect,
-            frozenMapOf<String, Any?>("label", effect.label, "link", effect.link, "sourceId", effect.sourceInstanceId,
-                "sourceName", effect.sourceName, "scriptId", effect.scriptId),
-            "Cadena " + effect.link + ": se activa el efecto " + effect.label + " de " + effect.sourceName)
+            if (effect.delayed) Platform.hashMap(data).also { it["delayed"] = true } else data,
+            "Cadena " + effect.link + ": se activa " + (if (effect.delayed) "el efecto diferido " else "el efecto ") + effect.label + " de " + effect.sourceName)
         // Its cost is paid next (advance), before anything else happens
         room.chain.add(effect)
     }
@@ -601,6 +643,7 @@ object Chain {
         e.label = script.label
         e.text = script.text
         e.triggerSeq = triggerSeq
+        e.delayed = script.moment == EffectScript.Moment.DELAYED
         // A link effect: the member of its formation that gives it, shown on the card as an inherited one is
         val link = CardEffects.formationFrom(script.id)
         if (link != null) {

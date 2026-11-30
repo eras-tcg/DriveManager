@@ -6,7 +6,7 @@
       "moment" : "ON_EVENT",
       "mandatory" : true,
       "label" : "Turno Aliado",
-      "text" : "Al final del turno, reactiva esta carta.",
+      "text" : "Una vez por turno: al final del turno, reactiva esta carta.",
       "steps" : [
         {
           "type" : "Do",
@@ -38,7 +38,7 @@
       },
       "allyTurn" : true,
       "sourceZone" : "field",
-      "limit" : "NONE"
+      "limit" : "ONCE_PER_TURN"
     }
   ],
   "requirement" : {

@@ -134,6 +134,14 @@
       "text": "Heredado de Dragón Templado: una vez por turno: al final del turno, si esta carta está activa: esta carta puede declarar ataque.",
       "steps": [
         {
+          "type": "IfCondition",
+          "condition": {
+            "type": "ThisIs",
+            "state": "ACTIVE"
+          },
+          "covers": 1
+        },
+        {
           "type": "Do",
           "action": {
             "type": "Attack"

@@ -591,6 +591,20 @@ object Answers {
             advance(room)
             return ""
         }
+        if (PromptPurpose.END_PHASE_CHOICE.`is`(purpose)) {
+            room.prompt = null
+            when {
+                picks.isEmpty() -> room.usedThisTurn.add(TurnRules.END_PHASE_PASSED + userId)
+                picks[0] == TurnRules.REGULAR_EFFECTS -> room.usedThisTurn.add(TurnRules.END_PHASE_REGULARS)
+                else -> {
+                    val chosen = room.triggerQueue.firstOrNull { e -> e.delayed && e.id == picks[0] }
+                        ?: room.triggerQueue.firstOrNull { e -> e.delayed && picked(e, picks[0]) }
+                    if (chosen != null) TurnRules.apply(room, chosen)
+                }
+            }
+            advance(room)
+            return ""
+        }
         if (PromptPurpose.OPTIONAL.`is`(purpose)) {
             room.prompt = null
             val queue = room.triggerQueue

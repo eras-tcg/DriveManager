@@ -210,6 +210,7 @@ object UpdateJson {
     private fun pending(p: PendingEffect): JsonObject = obj(
         "controllerId" to str(p.controllerId),
         "costIndex" to num(p.costIndex),
+        if (p.delayed) "delayed" to bool(true) else null,
         "id" to str(p.id),
         "inheritedFromImage" to str(p.inheritedFromImage),
         "inheritedFromName" to str(p.inheritedFromName),
@@ -236,6 +237,7 @@ object UpdateJson {
         "cardLabels" to map(p.cardLabels),
         "cards" to list(p.cards),
         "chosenLabel" to str(p.chosenLabel),
+        if (p.delayed) "delayed" to bool(true) else null,
         "distinctLevels" to bool(p.distinctLevels),
         "effectId" to str(p.effectId),
         "effectText" to str(p.effectText),
@@ -269,6 +271,7 @@ object UpdateJson {
         "text" to str(o.text),
         "inheritedFromName" to str(o.inheritedFromName),
         "inheritedFromImage" to str(o.inheritedFromImage),
+        if (o.delayed) "delayed" to bool(true) else null,
     )
 
     private fun combat(c: Combat): JsonObject = obj(

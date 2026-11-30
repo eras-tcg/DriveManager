@@ -418,6 +418,7 @@ object AllySteps : StepFamily {
                 }
             }
             is PlaceFromHandUntilTurnEnd -> {
+                effect.lastDone = false
                 if (picks.isEmpty()) return null
                 val card = find(player.hand, picks[0]) ?: return "Esa carta ya no está en tu mano"
                 player.hand.remove(card)
@@ -425,8 +426,10 @@ object AllySteps : StepFamily {
                 card.tapped = false
                 card.x = 50.0
                 card.y = 75.0
-                card.returnAtTurnEnd = true
                 player.field.add(card)
+                // "Al final del turno súbela a tu mano": the rest of the effect (AtEndOfTurn) acts on it, in the end phase
+                effect.summonedId = card.instanceId
+                effect.lastDone = true
                 // Its details show the condition it is placed under (Janne's inherited effect)
                 val from = CardEffects.inheritedFrom(effect.scriptId)
                 val holder = if (from == null) null else find(player.field, effect.sourceInstanceId)

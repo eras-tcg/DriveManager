@@ -58,17 +58,24 @@ class SeededBotGameTest {
          * room's version one higher); the final state and the history are the same as before.
          * Merged with the removal of Celeridad: the six games with a single Iniciador per deck keep Celeridad's sums;
          * st2-st3-3 takes both changes; st1-st2-11 and lookahead-st1-st2-4 did not change with Celeridad.
+         * 2026-11-29, the end phase in rounds (designer): when something was chained in the end phase, another round
+         * follows (one TURN_END more, "vuelta 2", in the history). st4-st1-1, st3-st4-3 and st3-st4-5 (ST4 has Ballesta
+         * Montada, Rey Franco…) play the same actions to the same winner; only that history line and the ids after it
+         * changed. lookahead-st4-st3-6 plays otherwise from there (154 actions, not 159) to the same winner.
+         * Later that day, without the general guard: the end-of-turn effects are "una vez por turno" by their own limit.
+         * st4-st1-1, st3-st4-5 and lookahead-st4-st3-6 play the same actions, history and winner; only the room's id counter
+         * (idSeq) moved: an effect its limit stops is still made (and given an id) before it is left out, as any limited one.
          */
         val EXPECTED = mapOf(
             "st1-st2-11" to "3e3966caa20f28fe",
             "st2-st3-3" to "e6eba906a78d05c0",
             "st1-st3-2" to "f8666a38d52b5d70",
-            "st4-st1-1" to "78a8b58262d7ac22",
+            "st4-st1-1" to "ee66e8ef2e1274c8",
             "st3-st4-2" to "74055e19538b6b46",
-            "st3-st4-3" to "7fd519325f0166a9",
-            "st3-st4-5" to "45bc48e685c6eaaa",
+            "st3-st4-3" to "b9ed26777d518c77",
+            "st3-st4-5" to "92f100a77b5be888",
             "lookahead-st1-st2-4" to "d639c4292b76fc2a",
-            "lookahead-st4-st3-6" to "cb57a5caf9f587b9",
+            "lookahead-st4-st3-6" to "143a1b89ac2e8a72",
         )
     }
 }
