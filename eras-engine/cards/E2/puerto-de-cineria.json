@@ -70,6 +70,23 @@
       "text" : "Al final del turno, si tienes menos de 0 gemas: puedes tributar 1 [artefacto] bajo tu control para ganar 1 gema.",
       "steps" : [
         {
+          "type" : "IfCondition",
+          "condition" : {
+            "type" : "Not",
+            "condition" : {
+              "type" : "Compare",
+              "left" : {
+                "type" : "SignedGems"
+              },
+              "op" : "AT_LEAST",
+              "right" : {
+                "type" : "Fixed"
+              }
+            }
+          },
+          "covers" : 3
+        },
+        {
           "type" : "IfPossible"
         },
         {

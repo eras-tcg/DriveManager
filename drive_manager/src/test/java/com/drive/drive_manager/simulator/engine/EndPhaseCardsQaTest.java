@@ -319,6 +319,58 @@ class EndPhaseCardsQaTest {
     }
 
     @Test
+    void twoPuertosWithMinusOneGemTheSecondFindsZeroGemsAndDoesNothing() {
+        // Designer, 2026-11-29: "si tienes menos de 0 gemas" is checked again as the effect resolves
+        room.setSharedCounter(1); // the host (first player) has -1 gem
+        onField(host, structure("pc1", "Puerto de Cineria"), BACK);
+        onField(host, structure("pc2", "Puerto de Cineria"), BACK);
+        CardSlot a1 = onField(host, artefacto("ar1"), BACK);
+        CardSlot a2 = onField(host, artefacto("ar2"), BACK);
+        endTurn("host", EndPhaseCardsQaTest::first);
+        assertThat(activated()).containsExactly("Puerto de Cineria", "Puerto de Cineria");
+        assertThat(room.getEventLog()).filteredOn(e -> "GAIN_GEMS".equals(e.getKind())).hasSize(1);
+        assertThat(List.of(a1, a2)).filteredOn(c -> host.getTributeZone().contains(c)).hasSize(1);
+    }
+
+    @Test
+    void antorchaChecksItsLegionariosAgainAsItResolves() {
+        // Guardia Del Muro (link 2) resolves first and tributes a legionario: Antorcha (link 1) finds 2 and summons nothing
+        onField(host, legionario(card("ant1", "Antorcha Legionaria", 2, 2, "R")));
+        onField(host, legionario(card("l1", "Legionario Uno", 1, 1, "R")));
+        CardSlot l2 = onField(host, legionario(card("l2", "Legionario Dos", 1, 1, "R")), BACK);
+        tapped(onField(host, card("gm", "Guardia Del Muro", 2, 2, "W")));
+        CardSlot inHand = legionario(card("l3", "Legionario Tres", 1, 1, "R"));
+        host.getHand().add(inHand);
+        endTurn("host", p -> {
+            if (PromptPurpose.OPTIONAL.id().equals(p.getPurpose()) && p.getValidIds().contains("ant1")) return List.of("ant1");
+            if (p.getValidIds().contains("l2")) return List.of("l2");
+            return first(p);
+        });
+        assertThat(activated()).containsExactly("Antorcha Legionaria", "Guardia Del Muro");
+        assertThat(host.getTributeZone()).contains(l2);
+        assertThat(host.getHand()).contains(inHand);
+    }
+
+    @Test
+    void marrowAndSerenoDestroyedBeforeTheyResolveDoNothing() {
+        // The rival's Centauros (link after them) resolves first and destroys the card: "si esta carta está en tu línea frontal"
+        for (String which : List.of("Marrow", "Sereno Fronterizo")) {
+            setUp();
+            CardSlot c = onField(host, card("c", which, 2, 2, "P"));
+            guest.getLifeStack().get(0).setFaceDown(false);
+            CardSlot ally = tapped(onField(host, card("al", "Aliado", 1, 1, "W"), BACK));
+            onField(guest, card("cen", "Centauros De La Noche Iluminada", 2, 2, "P"));
+            int lives = guest.getLifeStack().size();
+            endTurn("host", p -> p.getValidIds().contains("c") && !PromptPurpose.OPTIONAL.id().equals(p.getPurpose())
+                    && p.getPlayerId().equals("guest") ? List.of("c") : most(p));
+            assertThat(activated()).as(which).containsExactly(which, "Centauros De La Noche Iluminada");
+            assertThat(host.getField()).as(which).doesNotContain(c);
+            assertThat(guest.getLifeStack()).as(which).hasSize(lives);
+            assertThat(ally.isTapped()).as(which).isTrue();
+        }
+    }
+
+    @Test
     void puertoDeCineriaIsNotOfferedWithoutNegativeGems() {
         room.setSharedCounter(0);
         onField(host, structure("pc1", "Puerto de Cineria"), BACK);

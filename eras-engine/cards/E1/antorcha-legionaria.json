@@ -8,6 +8,36 @@
       "text" : "Al final del turno, si esta carta está en tu línea frontal y controlas 3 o más [legionarios]: puedes invocar 1 [legionario] de tu mano reduciendo su coste en 1.",
       "steps" : [
         {
+          "type" : "IfCondition",
+          "condition" : {
+            "type" : "All",
+            "all" : [
+              {
+                "type" : "ThisIs",
+                "state" : "IN_FRONT_LINE"
+              },
+              {
+                "type" : "Compare",
+                "left" : {
+                  "type" : "OnField",
+                  "filter" : {
+                    "classes" : [
+                      "legionario"
+                    ],
+                    "cardType" : "creature"
+                  }
+                },
+                "op" : "AT_LEAST",
+                "right" : {
+                  "type" : "Fixed",
+                  "value" : 3
+                }
+              }
+            ]
+          },
+          "covers" : 1
+        },
+        {
           "type" : "Do",
           "action" : {
             "type" : "Summon",

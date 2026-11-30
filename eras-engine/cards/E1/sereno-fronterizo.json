@@ -9,6 +9,14 @@
       "text" : "Al final del turno, si esta carta está en tu línea frontal: reactiva hasta 2 aliados.",
       "steps" : [
         {
+          "type" : "IfCondition",
+          "condition" : {
+            "type" : "ThisIs",
+            "state" : "IN_FRONT_LINE"
+          },
+          "covers" : 1
+        },
+        {
           "type" : "Do",
           "action" : {
             "type" : "SetTapped",
