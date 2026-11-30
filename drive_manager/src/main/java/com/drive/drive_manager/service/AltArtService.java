@@ -3,7 +3,6 @@ package com.drive.drive_manager.service;
 import com.drive.drive_manager.dto.AltArt;
 import com.drive.drive_manager.dto.Card;
 import com.drive.drive_manager.repository.CardRepository;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import javax.imageio.ImageIO;
@@ -20,10 +19,11 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * A card's alternative arts (Card.altArts), set from the site by whoever manages cards: each image goes to R2 under
- * {@code cards-alt/<metadata id>-<art id>.jpg} (the single art of before, {@code cards-alt/<metadata id>.jpg}), never
- * through Drive (the sync would read the art's code as a card of its own), and the card's metadata keeps its URL,
- * versioned so a replaced image is not served from cache, with the art's own odds (null: the shop's).
+ * A card's alternative arts (Card.altArts), set from the site by whoever manages cards: each image goes to R2 under a
+ * key of its own version, {@code cards-alt/<metadata id>/<art id>-<ms>.jpg} (older ones:
+ * {@code cards-alt/<metadata id>-<art id>.jpg}, {@code cards-alt/<metadata id>.jpg}), and the card's metadata keeps
+ * that key (read as its public address, PublicImages) with the art's own odds (null: the shop's). A replaced image
+ * leaves its old key behind, deleted.
  */
 @Service
 public class AltArtService {
@@ -40,16 +40,14 @@ public class AltArtService {
     private final CardRepository cards;
     private final SecureRandom random = new SecureRandom();
 
-    @Value("${r2.public-url:}")
-    private String publicUrl;
-
     public AltArtService(R2Service r2, CardRepository cards) {
         this.r2 = r2;
         this.cards = cards;
     }
 
+    /** A new key for the art's image: its own version, so its address is kept for good. */
     static String key(String cardId, String artId) {
-        return Card.LEGACY_ART_ID.equals(artId) ? "cards-alt/" + cardId + ".jpg" : "cards-alt/" + cardId + "-" + artId + ".jpg";
+        return "cards-alt/" + cardId + "/" + artId + "-" + Instant.now().toEpochMilli() + ".jpg";
     }
 
     /** Adds an alternative art from an image, with its own odds (null: the shop's): the card after it, empty if none. */
@@ -78,8 +76,11 @@ public class AltArtService {
         Card card = found.get();
         AltArt art = artOf(editable(card), artId);
         if (art == null) return Optional.empty();
+        String old = art.getKey();
         art.setUrl(store(cardId, artId, image));
-        return Optional.of(cards.save(card));
+        Card saved = cards.save(card);
+        dropImage(old);
+        return Optional.of(saved);
     }
 
     /** Sets one art's own odds per pulled copy (null: it takes the shop's). */
@@ -123,9 +124,10 @@ public class AltArtService {
         List<AltArt> arts = editable(card);
         AltArt art = artOf(arts, artId);
         if (art == null) return Optional.empty();
-        r2.deleteRaw(key(cardId, artId));
         arts.remove(art);
-        return Optional.of(cards.save(card));
+        Card saved = cards.save(card);
+        dropImage(art.getKey());
+        return Optional.of(saved);
     }
 
     /** The card's arts as a list it keeps (the single art of before moves into it). */
@@ -153,11 +155,19 @@ public class AltArtService {
         }
     }
 
-    /** Uploads the image as a JPEG under the art's key: its versioned URL. */
+    /** Uploads the image as a JPEG under a new key of the art: that key. */
     private String store(String cardId, String artId, byte[] image) throws IOException {
         byte[] jpeg = jpeg(image);
-        r2.uploadRaw(key(cardId, artId), new ByteArrayInputStream(jpeg), jpeg.length);
-        return publicUrl.strip().replaceAll("/+$", "") + "/" + key(cardId, artId) + "?v=" + Instant.now().getEpochSecond();
+        String key = key(cardId, artId);
+        r2.put(key, jpeg, "image/jpeg");
+        return key;
+    }
+
+    /** Deletes an art's image from R2 by its key (an image kept elsewhere, an address, is left alone). */
+    private void dropImage(String kept) {
+        String key = PublicImages.key(kept);
+        if (key == null || !key.startsWith("cards-alt/")) return;
+        r2.delete(key);
     }
 
     /** The uploaded image as a JPEG of the same size (transparency goes black, like a card's edge). */

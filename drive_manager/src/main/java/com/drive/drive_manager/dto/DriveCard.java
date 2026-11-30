@@ -47,6 +47,13 @@ public class DriveCard {
     @Field("render_of")
     private String renderOf;
 
+    /**
+     * The key in R2 of the editor's finished card this record shows (its card's renderKey), set with every render
+     * (CardArtService.register). Null: a record from before keys (its address is the cards' API, which redirects).
+     */
+    @Field("render_key")
+    private String renderKey;
+
     /** The prefix of the image record of a card made in the editor: "web-" + its metadata id. */
     public static final String WEB_PREFIX = "web-";
     public static final String WEB = "web";
@@ -58,7 +65,7 @@ public class DriveCard {
 
     public DriveCard(String id, String fileName, String name, Integer number, String colorIdentity, String edition,
                      String subEdition, Instant timeStamp, String source) {
-        this(id, fileName, name, number, colorIdentity, edition, subEdition, timeStamp, source, null);
+        this(id, fileName, name, number, colorIdentity, edition, subEdition, timeStamp, source, null, null);
     }
 
     /** Made in the site's card editor, not synced from Drive. */
@@ -67,16 +74,32 @@ public class DriveCard {
     }
 
     /**
-     * Its image in R2, versioned by when it was uploaded: a corrected image gets a new URL, so browsers can keep
-     * each one for good (R2Service.CACHE_CONTROL). A card made or redrawn in the editor shows the editor's finished card,
-     * served by the cards' API.
+     * Its image's public address: the editor's finished card, straight from R2 by its versioned key. A record saved
+     * before it carried the key goes to the cards' API (which redirects to the same address); one from Drive never
+     * redrawn, to its Drive file in R2 (versioned by upload time).
      */
     public String imageUrl(String r2PublicUrl) {
+        if (renderKey != null && !renderKey.isBlank()) return base(r2PublicUrl) + "/" + renderKey;
         if (fromWeb() || renderOf != null) {
-            String url = "/api/cards/" + (fromWeb() ? id.substring(WEB_PREFIX.length()) : renderOf) + "/render";
+            String url = "/api/cards/" + renderCardId() + "/render";
             return timeStamp == null ? url : url + "?v=" + timeStamp.toEpochMilli();
         }
-        String url = r2PublicUrl.stripTrailing() + "/cards/" + id + ".jpg";
+        String url = base(r2PublicUrl) + "/cards/" + id + ".jpg";
         return timeStamp == null ? url : url + "?v=" + timeStamp.getEpochSecond();
+    }
+
+    /** The key in R2 of the picture it shows (to read it, as the proxy sheet does): its render, or its Drive file. */
+    public String imageKey() {
+        if (renderKey != null && !renderKey.isBlank()) return renderKey;
+        return fromWeb() ? null : "cards/" + id + ".jpg";
+    }
+
+    /** The metadata id of the card whose render it shows, or null (a Drive file never redrawn). */
+    public String renderCardId() {
+        return fromWeb() ? id.substring(WEB_PREFIX.length()) : renderOf;
+    }
+
+    private static String base(String r2PublicUrl) {
+        return r2PublicUrl == null ? "" : r2PublicUrl.strip().replaceAll("/+$", "");
     }
 }

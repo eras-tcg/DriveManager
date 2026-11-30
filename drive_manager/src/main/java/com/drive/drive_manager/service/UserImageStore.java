@@ -4,7 +4,6 @@ import org.bson.Document;
 import org.bson.types.ObjectId;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
@@ -23,9 +22,10 @@ import java.io.IOException;
 import java.time.Instant;
 
 /**
- * An image a player uploads for themselves (their icon, their playmat): reshaped by {@link #shape}, kept in R2 under
- * {@code <folder>/<userId>.jpg}. Which users have one (and its version, for the URL) is in its own collection. The
- * images of users that no longer exist are deleted every hour.
+ * An image a player uploads for themselves (their icon, their playmat): reshaped by {@link #shape}, kept in R2 under a
+ * key of its own version, {@code <folder>/<userId>/<seconds>.jpg} (the one before is deleted). Which users have one, and
+ * its key, is in its own collection; one saved before keys has only its version ({@code <folder>/<userId>.jpg?v=…}).
+ * The images of users that no longer exist are deleted every hour.
  */
 public abstract class UserImageStore {
 
@@ -35,9 +35,6 @@ public abstract class UserImageStore {
     private final MongoTemplate mongo;
     private final String folder;
     private final String collection;
-
-    @Value("${r2.public-url:}")
-    private String publicUrl;
 
     protected UserImageStore(R2Service r2, MongoTemplate mongo, String folder, String collection) {
         this.r2 = r2;
@@ -49,7 +46,8 @@ public abstract class UserImageStore {
     /** The image as it is kept, as a JPEG. */
     protected abstract byte[] shape(BufferedImage source) throws IOException;
 
-    private String key(String userId) {
+    /** The key of an image saved before keys: overwritten in place, its version in the address. */
+    private String legacyKey(String userId) {
         return folder + "/" + userId + ".jpg";
     }
 
@@ -58,22 +56,36 @@ public abstract class UserImageStore {
         BufferedImage source = ImageIO.read(new ByteArrayInputStream(image));
         if (source == null) throw new IllegalArgumentException("El archivo no es una imagen JPG, PNG, GIF o BMP");
         byte[] jpeg = shape(source);
-        r2.uploadRaw(key(userId), new ByteArrayInputStream(jpeg), jpeg.length);
         long version = Instant.now().getEpochSecond();
-        mongo.upsert(Query.query(Criteria.where("_id").is(userId)), Update.update("version", version), collection);
-        return url(userId, version);
+        String key = folder + "/" + userId + "/" + version + ".jpg";
+        r2.put(key, jpeg, "image/jpeg");
+        Document before = mongo.findById(userId, Document.class, collection);
+        mongo.upsert(Query.query(Criteria.where("_id").is(userId)), Update.update("version", version).set("key", key), collection);
+        if (before != null) dropImage(userId, before, key);
+        return PublicImages.url(key);
     }
 
     /** The user's image URL, or null when they have none. */
     public String urlOf(String userId) {
         if (userId == null) return null;
         Document doc = mongo.findById(userId, Document.class, collection);
-        return doc == null ? null : url(userId, ((Number) doc.get("version")).longValue());
+        if (doc == null) return null;
+        String key = doc.getString("key");
+        if (key != null) return PublicImages.url(key);
+        return PublicImages.url(legacyKey(userId)) + "?v=" + ((Number) doc.get("version")).longValue();
     }
 
     public void delete(String userId) {
-        r2.deleteRaw(key(userId));
+        Document doc = mongo.findById(userId, Document.class, collection);
+        if (doc != null) dropImage(userId, doc, null);
         mongo.remove(Query.query(Criteria.where("_id").is(userId)), collection);
+    }
+
+    /** Deletes from R2 the image a record points to (its key, or the one of before keys) unless it is the one kept. */
+    private void dropImage(String userId, Document doc, String kept) {
+        String key = doc.getString("key");
+        String gone = key != null ? key : legacyKey(userId);
+        if (!gone.equals(kept)) r2.delete(gone);
     }
 
     /** Every hour: the images of users that no longer exist are deleted. */
@@ -98,10 +110,6 @@ public abstract class UserImageStore {
                 ? new Criteria().orOperator(Criteria.where("_id").is(new ObjectId(userId)), Criteria.where("_id").is(userId))
                 : Criteria.where("_id").is(userId);
         return mongo.exists(Query.query(byId), "users");
-    }
-
-    private String url(String userId, long version) {
-        return publicUrl.strip().replaceAll("/+$", "") + "/" + key(userId) + "?v=" + version;
     }
 
     /** The image as a JPEG of the given quality. */

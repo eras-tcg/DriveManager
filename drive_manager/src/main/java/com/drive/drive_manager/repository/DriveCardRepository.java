@@ -15,4 +15,7 @@ public interface DriveCardRepository extends MongoRepository<DriveCard, String> 
 
     /** The images whose edition matches the pattern (the testing editions, {@code TestCards}). */
     List<DriveCard> findByEditionRegex(String regex);
+
+    /** The Drive images that show these cards' editor renders (DriveCard.renderOf). */
+    List<DriveCard> findByRenderOfIn(java.util.Collection<String> cardIds);
 }

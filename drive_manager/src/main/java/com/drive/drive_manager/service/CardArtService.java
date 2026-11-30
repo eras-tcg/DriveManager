@@ -14,7 +14,8 @@ import java.util.Optional;
 /**
  * A card's illustration alone (not the finished card), set from the card editor: kept as it came (JPG, PNG or WebP)
  * in CardArtStore under {@code card-art/<card id>/<ms>.<ext>}, and referenced from the card's own document (artKey,
- * artType). The finished card is drawn from the document and this art.
+ * artType). The finished card is drawn from the document and this art. The render, shine and creature are public (read
+ * straight from R2, Card.renderUrl…); the art alone is served by the cards' API to whoever manages cards.
  */
 @Service
 public class CardArtService {
@@ -50,6 +51,7 @@ public class CardArtService {
             Instant now = Instant.now();
             for (DriveCard d : drive) {
                 d.setRenderOf(card.getId());
+                d.setRenderKey(card.getRenderKey());
                 d.setTimeStamp(now);
             }
             images.saveAll(drive);
@@ -57,6 +59,7 @@ public class CardArtService {
         }
         DriveCard image = new DriveCard(id, null, card.getCardName(), card.getCardNumber(),
                 card.getColorIdentity(), card.getEdition(), card.getSubEdition(), Instant.now(), DriveCard.WEB);
+        image.setRenderKey(card.getRenderKey());
         images.save(image);
     }
 
@@ -161,10 +164,9 @@ public class CardArtService {
         });
     }
 
-    public Optional<Art> getCreature(String cardId) {
-        return cards.findById(cardId)
-                .filter(c -> c.getCreatureKey() != null)
-                .flatMap(c -> read(c.getCreatureKey()).map(bytes -> new Art(bytes, "image/png")));
+    /** The public address of the card's creature cut-out; empty without one. */
+    public Optional<String> creatureUrl(String cardId) {
+        return cards.findById(cardId).map(Card::getCreatureUrl);
     }
 
     /** The card no longer has its creature cut out. */
@@ -178,17 +180,14 @@ public class CardArtService {
         });
     }
 
-    public Optional<Art> getShine(String cardId) {
-        return cards.findById(cardId)
-                .filter(c -> c.getShineKey() != null)
-                .flatMap(c -> read(c.getShineKey()).map(bytes -> new Art(bytes, "image/png")));
+    /** The public address of where the card shines; empty without one. */
+    public Optional<String> shineUrl(String cardId) {
+        return cards.findById(cardId).map(Card::getShineUrl);
     }
 
-    public Optional<Art> getRender(String cardId) {
-        return cards.findById(cardId)
-                .filter(c -> c.getRenderKey() != null)
-                .flatMap(c -> read(c.getRenderKey())
-                        .map(bytes -> new Art(bytes, "image/" + c.getRenderKey().substring(c.getRenderKey().lastIndexOf('.') + 1))));
+    /** The public address of the finished card; empty without one. */
+    public Optional<String> renderUrl(String cardId) {
+        return cards.findById(cardId).map(Card::getRenderUrl);
     }
 
     /** The card loses its art, and its creature's cut-out with it (cut from that art). */
