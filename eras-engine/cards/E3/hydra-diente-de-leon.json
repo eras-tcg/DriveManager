@@ -1,0 +1,118 @@
+{
+  "name": "hydra diente de león",
+  "effects": [
+    {
+      "id": "hydra-diente-de-leon:en-invocacion",
+      "moment": "ON_SUMMON",
+      "mandatory": true,
+      "label": "En Invocación",
+      "text": "Mueve esta carta a tu línea frontal. Luego: destruye enemigos que en fuerza sumen hasta 4. Por cada criatura agotada en el campo aumenta en 2 el máximo elegible.",
+      "steps": [
+        {
+          "type": "Do",
+          "action": {
+            "type": "Move",
+            "cards": {
+              "zones": "backLine",
+              "owner": "YOU",
+              "filter": {},
+              "min": {
+                "type": "Fixed",
+                "value": 1
+              },
+              "max": {
+                "type": "Fixed",
+                "value": 1
+              },
+              "self": "ANY",
+              "mode": "SELF"
+            },
+            "to": "frontLine"
+          }
+        },
+        {
+          "type": "Do",
+          "action": {
+            "type": "Select",
+            "selector": {
+              "zones": "frontLine",
+              "owner": "OPPONENT",
+              "filter": {
+                "cardType": "creature"
+              },
+              "min": {
+                "type": "Fixed",
+                "value": 1
+              },
+              "max": {
+                "type": "Fixed",
+                "value": 2147483647
+              },
+              "self": "ANY",
+              "mode": "CHOOSE"
+            },
+            "label": "Destruir",
+            "maxStrengthSum": {
+              "type": "Scaled",
+              "base": {
+                "type": "Times",
+                "base": {
+                  "type": "OnBothFields",
+                  "filter": {
+                    "cardType": "creature",
+                    "exhaustedOnly": true
+                  }
+                },
+                "factor": 2
+              },
+              "divisor": 1,
+              "plus": 4
+            }
+          }
+        },
+        {
+          "type": "Do",
+          "action": {
+            "type": "Destroy",
+            "cards": {
+              "zones": "saved:last",
+              "owner": "YOU",
+              "filter": {},
+              "min": {
+                "type": "Fixed"
+              },
+              "max": {
+                "type": "Fixed",
+                "value": 2147483647
+              },
+              "self": "ANY",
+              "mode": "ALL"
+            }
+          }
+        }
+      ],
+      "sourceZone": "field",
+      "limit": "NONE"
+    }
+  ],
+  "reactions": [
+    {
+      "type": "CostModifier",
+      "label": "Absoluto",
+      "event": "SUMMON",
+      "holder": "SELF",
+      "payment": {
+        "kind": "TAP_CARD",
+        "count": 99,
+        "filter": {
+          "colors": [
+            "G"
+          ]
+        },
+        "per": 1
+      },
+      "reduce": 1,
+      "limit": "NONE"
+    }
+  ]
+}

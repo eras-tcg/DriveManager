@@ -6,7 +6,7 @@
       "moment": "ON_SUMMON",
       "mandatory": true,
       "label": "En Invocación",
-      "text": "Mira las primeras 3 cartas de tu mazo: de ellas toma hasta 1 [fauna] o [vegetación] o estructura. Envía el resto al fondo de tu mazo.",
+      "text": "Mira las primeras 3 cartas de tu mazo: de ellas toma hasta 1 [fauna], [vegetación] o estructura. Envía el resto al tope o al fondo de tu mazo. Luego: roba 1 carta.",
       "steps": [
         {
           "type": "Do",
@@ -48,60 +48,52 @@
               "self": "ANY",
               "mode": "CHOOSE"
             },
-            "to": "hand",
-            "rest": "deckBottom"
+            "to": "hand"
           }
-        }
-      ],
-      "sourceZone": "field",
-      "limit": "NONE"
-    },
-    {
-      "id": "florrion:en-mano",
-      "moment": "ON_EVENT",
-      "label": "En Mano",
-      "text": "Una vez por turno entre copias: si algún aliado es invocado por efecto: puedes colocar esta carta en tu retaguardia.",
-      "steps": [
+        },
         {
           "type": "Do",
           "action": {
             "type": "Move",
             "cards": {
-              "zones": "hand",
+              "zones": "looked",
               "owner": "YOU",
               "filter": {},
               "min": {
-                "type": "Fixed",
-                "value": 1
+                "type": "Fixed"
               },
               "max": {
                 "type": "Fixed",
-                "value": 1
+                "value": 2147483647
               },
               "self": "ANY",
-              "mode": "SELF"
+              "mode": "CHOOSE"
             },
-            "to": "backLine",
-            "required": true
+            "to": "deckTopOrBottom"
+          }
+        },
+        {
+          "type": "Do",
+          "action": {
+            "type": "Draw",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            }
           }
         }
       ],
-      "condition": {
-        "type": "Summoned",
-        "side": "YOU",
-        "how": "effect"
-      },
-      "sourceZone": "hand",
-      "limit": "ONCE_PER_TURN_BETWEEN_COPIES"
+      "sourceZone": "field",
+      "limit": "NONE"
     }
   ],
   "inherited": [
     {
-      "id": "florrion:hereda-en-invocacion",
-      "moment": "ON_SUMMON",
-      "label": "En Invocación",
-      "text": "Heredado de Florrión: puedes tributar 1 \"Florrión\" de los recursos de esta carta.",
-      "steps": [
+      "id": "florrion:hereda-al-atacar",
+      "moment": "ON_ATTACK",
+      "label": "Al Atacar",
+      "text": "Heredado de Florrión: si esta carta es nivel 3 o mayor: puedes tributar el recurso de este efecto; juega 1 estructura de tu mano reduciendo su coste en 1.",
+      "cost": [
         {
           "type": "Do",
           "action": {
@@ -123,11 +115,48 @@
               "self": "ANY",
               "mode": "TOP"
             },
-            "to": "tributeZone",
+            "to": "tributeZone"
+          }
+        }
+      ],
+      "steps": [
+        {
+          "type": "Do",
+          "action": {
+            "type": "Play",
+            "cards": {
+              "zones": "hand",
+              "owner": "YOU",
+              "filter": {
+                "cardTypes": [
+                  "structure"
+                ]
+              },
+              "min": {
+                "type": "Fixed",
+                "value": 1
+              },
+              "max": {
+                "type": "Fixed",
+                "value": 1
+              },
+              "self": "ANY",
+              "mode": "CHOOSE"
+            },
+            "reduce": {
+              "type": "Fixed",
+              "value": 1
+            },
             "required": true
           }
         }
       ],
+      "condition": {
+        "type": "ThisMatches",
+        "filter": {
+          "minLevel": 3
+        }
+      },
       "sourceZone": "field",
       "limit": "NONE"
     }

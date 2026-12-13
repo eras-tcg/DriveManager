@@ -1,0 +1,97 @@
+{
+  "name": "paraíso escondido",
+  "effects": [
+    {
+      "id": "paraiso-escondido:en-juego",
+      "moment": "ON_PLAY",
+      "mandatory": true,
+      "label": "En Juego",
+      "text": "Tributa 4 cartas del tope de tu mazo. Luego: toma hasta 1 carta Verde de tus tributos.",
+      "steps": [
+        {
+          "type": "Do",
+          "action": {
+            "type": "Move",
+            "cards": {
+              "zones": "deck",
+              "owner": "YOU",
+              "filter": {},
+              "min": {
+                "type": "Fixed",
+                "value": 4
+              },
+              "max": {
+                "type": "Fixed",
+                "value": 4
+              },
+              "self": "ANY",
+              "mode": "TOP"
+            },
+            "to": "tributeZone"
+          }
+        },
+        {
+          "type": "Do",
+          "action": {
+            "type": "Move",
+            "cards": {
+              "zones": "tributeZone",
+              "owner": "YOU",
+              "filter": {
+                "colors": [
+                  "G"
+                ]
+              },
+              "min": {
+                "type": "Fixed"
+              },
+              "max": {
+                "type": "Fixed",
+                "value": 1
+              },
+              "self": "EXCLUDE",
+              "mode": "CHOOSE"
+            },
+            "to": "hand"
+          }
+        }
+      ],
+      "sourceZone": "field",
+      "limit": "NONE"
+    },
+    {
+      "id": "paraiso-escondido:todos-los-turnos",
+      "moment": "ON_EVENT",
+      "mandatory": true,
+      "label": "Todos Los Turnos",
+      "text": "Si esta carta es agotada por efectos de tus cartas Verdes: gana 1 gema.",
+      "steps": [
+        {
+          "type": "Do",
+          "action": {
+            "type": "Gems",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            }
+          }
+        }
+      ],
+      "condition": {
+        "type": "Happened",
+        "eventType": "TAP",
+        "actor": "YOU",
+        "owner": "ANY",
+        "thisCard": true,
+        "byEffect": true,
+        "byCard": {
+          "colors": [
+            "G"
+          ]
+        }
+      },
+      "sourceZone": "field",
+      "limit": "NONE"
+    }
+  ]
+}

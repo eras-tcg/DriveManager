@@ -5,6 +5,7 @@ import com.drive.drive_manager.simulator.room.CardSlot;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -76,11 +77,24 @@ class E11CardsTest extends CardBatchSupport {
     void es101MaySendFiveBlueTributesToTheBottomToReactivate() {
         for (int i = 0; i < 5; i++) host.getTributeZone().add(card("t" + i, "Azul " + i, 1, 1, "B"));
         CardSlot es = creature("es", "ES-101", 3, 3, "B", 8, "autómata");
-        summon(es);
+        // Asalto: it enters exhausted, so there is something to reactivate ("para reactivar esta carta", ruling 2026-12-13)
+        es.setKeywords(new ArrayList<>(List.of("Asalto")));
+        host.getHand().add(es);
+        assertThat(Summons.normalSummon(room, "host", "es", 50.0, 25.0)).isNull();
         accept(es);
         answer("t0", "t1", "t2", "t3", "t4");
         assertThat(host.getTributeZone()).isEmpty();
         assertThat(es.isTapped()).isFalse();
+    }
+
+    @Test
+    void es101IsNotOfferedWhenItIsAlreadyActive() {
+        for (int i = 0; i < 5; i++) host.getTributeZone().add(card("t" + i, "Azul " + i, 1, 1, "B"));
+        CardSlot es = creature("es", "ES-101", 3, 3, "B", 8, "autómata");
+        summon(es);
+        Prompt p = room.getPrompt();
+        assertThat(p == null || !p.getValidIds().contains("es")).isTrue();
+        assertThat(host.getTributeZone()).hasSize(5);
     }
 
     @Test

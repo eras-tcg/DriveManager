@@ -37,6 +37,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * activated); the game plays the same actions to the same winner, only the ids after those lines moved by one.
  * Later that day, without the general guard (each end-of-turn effect is "una vez por turno" by its limit): the same
  * timeline and history; only the ids moved (an effect its limit stops is still made, with its id, before it is left out).
+ * 2026-12-13, st3-st4-12 (approved by the owner): a TAP event's data names the card whose effect exhausted ("byCard") and
+ * marks an exhaust paid as a cost ("byCost"). Summed up without the keys byCard, byEffect and byCost, both games give the
+ * same sums before and after the change: the same game, only that data.
  */
 @Tag("deep")
 class SimulatorJsonTest {
@@ -45,13 +48,13 @@ class SimulatorJsonTest {
     /** Per game: what each player is sent of every update (StateMask.forViewer, as a player and as an editor), summed up. */
     private static final Map<String, String> VIEWS = Map.of(
             "st1-st2-11", "f321c0a883e725611da44154e5849b3b",
-            // 2026-11-30: only the card texts changed («Una vez por turno: …» in 15 end-of-turn cards; approved by the owner)
-            "st3-st4-12", "672a12e45cc3fb929f42d6a11ed8b72e");
+            // 2026-12-13: only the TAP events' data changed (byCard, byCost; approved by the owner)
+            "st3-st4-12", "f9071f74020f488ead4cf767bc9c1381");
 
     private static final Map<String, String> GOLDEN = Map.of(
             "st1-st2-11", "84b867ff8c11b8e4f7829794f01a9171",
-            // 2026-11-30: only the card texts changed («Una vez por turno: …» in 15 end-of-turn cards; approved by the owner)
-            "st3-st4-12", "b7aee484f4f4c8b6a751deb7b2941ce3");
+            // 2026-12-13: only the TAP events' data changed (byCard, byCost; approved by the owner)
+            "st3-st4-12", "6ed82aca4ee48ada94acafeb5a518d9c");
 
     @Test
     void sendsAndSumsUpAsBefore() throws Exception {

@@ -148,6 +148,11 @@ class LocalMatchTest {
 
     companion object {
         /**
+         * 2026-12-13, EXPECTED and EXPECTED_WITH_LINKS for st1-st1-1, st2-st3-2 and st4-st1-3 (approved by the owner): a TAP event's data names the card
+         * whose effect exhausted ("byCard", as a TRIBUTE's already did) and marks an exhaust paid as a cost ("byCost": not
+         * "agotada por efecto", designer ruling). Compared message by message with the keys byCard, byEffect and byCost left
+         * out, the games are the same, byte for byte, to the same winner; EXPECTED_RESULT did not change.
+         *
          * 2026-11-29, the end phase in rounds (designer), the three maps for st4-st1-3 and st3-st4-5: when something was
          * chained in the end phase, another round follows (one TURN_END more, "vuelta 2"). In st4-st1-3 the first message that
          * changed is the end of Ana's turn after her Ballesta Montada attacked: only that line was added; the bot plays
@@ -196,20 +201,20 @@ class LocalMatchTest {
          * must give the same). Without them the messages give [EXPECTED], as before those updates were sent.
          */
         val EXPECTED_WITH_LINKS = mapOf(
-            "st1-st1-1-easy" to "d0179595641a6356",
-            "st2-st3-2-easy" to "e1f1b65605dca75e",
+            "st1-st1-1-easy" to "07d397c62b5b08dc",
+            "st2-st3-2-easy" to "2b6f9050b339057e",
             // 2026-11-30: only the card texts changed («Una vez por turno: …» in 15 end-of-turn cards; approved by the owner)
-            "st4-st1-3-easy" to "d79302158ef55d49",
+            "st4-st1-3-easy" to "88fa15c675cc841e",
             // 2026-11-30: only the card texts changed («Una vez por turno: …» in 15 end-of-turn cards; approved by the owner)
             "st3-st4-5-normal" to "0c16ef8967e485a9",
         )
 
         /** Taken on the JVM; JavaScript must give the same. */
         val EXPECTED = mapOf(
-            "st1-st1-1-easy" to "dcdd1cabac30624f",
-            "st2-st3-2-easy" to "ed7393d1b2416b92",
+            "st1-st1-1-easy" to "b57ec25747a3a033",
+            "st2-st3-2-easy" to "a9799e4089926a68",
             // 2026-11-30: only the card texts changed («Una vez por turno: …» in 15 end-of-turn cards; approved by the owner)
-            "st4-st1-3-easy" to "4f75cd1ea8b7dcef",
+            "st4-st1-3-easy" to "f9e80e87eb86fa94",
             "st3-st4-5-normal" to "21d09f16946c6bde",
         )
     }

@@ -102,14 +102,15 @@ class E1ThirdBugfixTest {
     }
 
     @Test
-    void sombraErranteCanTributeFromTheHandWithNoEspectroInTheTributes() {
+    void sombraErranteCannotTributeFromTheHandWithNoEspectroInTheTributes() {
         CardSlot sombra = onField(host, card("so", "Sombra Errante", 2, 2, "P"));
         host.getHand().add(card("h", "Mano", 1, 1, "P"));
         Removals.destroyByPlayer(room, "guest", "host", "so");
-        // Offered though there is no [espectro] nivel 1 to summon
-        assertThat(room.getPrompt()).isNotNull();
+        // "puedes A para B" in the resolution: not offered with no [espectro] nivel 1 to summon (ruling 2026-12-13, which
+        // replaces that of 2026-10-30)
         drive();
-        assertThat(host.getTributeZone()).extracting(CardSlot::getInstanceId).containsExactly("h");
+        assertThat(host.getHand()).extracting(CardSlot::getInstanceId).contains("h");
+        assertThat(host.getTributeZone()).extracting(CardSlot::getInstanceId).doesNotContain("h");
         assertThat(host.getDiscardPile()).contains(sombra);
         assertThat(host.getField()).doesNotContain(sombra);
     }

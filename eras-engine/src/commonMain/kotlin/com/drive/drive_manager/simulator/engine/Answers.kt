@@ -456,58 +456,12 @@ object Answers {
             }
             if (!picks.isEmpty() && use != null) CostModifiers.markUsed(room, player, use)
             room.prompt = null
-            val paid: MutableList<CardSlot> = ArrayList()
-            val asResource = use != null && use.modifier.payment!!.kind == CostModifiers.PaymentKind.TRIBUTE_AS_RESOURCE
-            if (selfDamage) {
-                var i = 0
-                while (i < picks.size && !player.lifeStack.isEmpty()) {
-                    Answers.selfDamage(room, player, use!!.holder, use.modifier.payment!!.damage())
-                    i++
-                }
-            }
-            for (id in if (selfDamage) frozenListOf<String>() else picks) {
-                // "puedes agotar 1 carta [filtro] bajo tu control para reducir…"
-                if (use != null && use.modifier.payment!!.kind == CostModifiers.PaymentKind.TAP_CARD) {
-                    val t = find(player.field, id)
-                    if (t == null || t.tapped) continue
-                    t.tapped = true
-                    record(room, GameEvent.TAP, userId, t, null, null, null, null, player.username + " agota " + name(t) + " para reducir el coste especial")
-                    continue
-                }
-                if (fromSummoner) {
-                    // A Recurso of the summoner goes to the Tributos (tributed)
-                    val r = find(summoner.resources, id) ?: continue
-                    summoner.resources!!.remove(r)
-                    r.faceDown = false
-                    player.tributeZone.add(r)
-                    paid.add(r)
-                    record(room, GameEvent.TRIBUTE, userId, r, "resources", "tributeZone", null, frozenMapOf<String, Any?>("byCard", card.instanceId),
-                        player.username + " tributa " + name(r) + " de los recursos de " + name(summoner))
-                    continue
-                }
-                val c = find(player.tributeZone, id) ?: continue
-                player.tributeZone.remove(c)
-                paid.add(c)
-                if (use != null && use.modifier.payment!!.kind == CostModifiers.PaymentKind.TRIBUTES_TO_DECK_TOP) {
-                    c.faceDown = true
-                    player.deck.add(0, c)
-                    record(room, GameEvent.SEND, userId, c, "tributeZone", "deck", null, frozenMapOf<String, Any?>("position", "top"), null)
-                    continue
-                }
-                if (asResource) {
-                    // It becomes a Recurso of the summoner, which passes its Recursos on to the creature it summons
-                    c.faceDown = false
-                    summoner.resources!!.add(c)
-                    record(room, GameEvent.SEND, userId, c, "tributeZone", "resources", null, frozenMapOf<String, Any?>("to", summoner.instanceId),
-                        player.username + " añade " + name(c) + " como recurso de " + name(summoner))
-                    continue
-                }
-                c.faceDown = true
-                player.deck.add(c)
-                record(room, GameEvent.SEND, userId, c, "tributeZone", "deck", null, frozenMapOf<String, Any?>("position", "bottom"), null)
-            }
+            // Every kind of payment is paid in one place (CostModifiers.pay); the reduction is the one checked above
+            val paid = if (picks.isEmpty() || use == null) frozenListOf<CardSlot>()
+                else CostModifiers.pay(room, player, use, picks, card, summoner, "el coste especial").cards
             val sentToTop = use != null && use.modifier.payment!!.kind == CostModifiers.PaymentKind.TRIBUTES_TO_DECK_TOP
-            if (reduce > 0 && fromSummoner) log(room, name(use!!.holder) + " reduce en " + reduce + " el coste especial", room.eventSeq)
+            val tributes = use != null && (sentToTop || use.modifier.payment!!.kind == CostModifiers.PaymentKind.TRIBUTES_TO_DECK_BOTTOM)
+            if (reduce > 0 && !tributes) log(room, name(use!!.holder) + " reduce en " + reduce + " el coste especial", room.eventSeq)
             else if (reduce > 0) log(room, player.username + (if (sentToTop) " coloca " + paid.size + " tributos al tope de su mazo: " else " envía " + paid.size +
                     " tributos al fondo de su mazo: ") + name(use!!.holder) + " reduce en " + reduce + " el coste especial" + names(paid), room.eventSeq)
             // "…: gana 1 gema" (a Reacción–Acción before the summon)

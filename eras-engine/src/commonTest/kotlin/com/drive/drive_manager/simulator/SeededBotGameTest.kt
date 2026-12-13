@@ -65,10 +65,14 @@ class SeededBotGameTest {
          * Later that day, without the general guard: the end-of-turn effects are "una vez por turno" by their own limit.
          * st4-st1-1, st3-st4-5 and lookahead-st4-st3-6 play the same actions, history and winner; only the room's id counter
          * (idSeq) moved: an effect its limit stops is still made (and given an id) before it is left out, as any limited one.
+         * 2026-12-13, st2-st3-3 (approved by the owner): "puedes A para B" in a resolution is not offered when B cannot be done
+         * (designer ruling). Huevo De Dragón's "envía esta carta activa a tu descarte para invocar 1 [dragón] nivel 1 de tus
+         * tributos" was sent to the discard with nothing to summon; now the bot keeps it and uses it later to summon Flamagón,
+         * and the game plays otherwise from there.
          */
         val EXPECTED = mapOf(
             "st1-st2-11" to "3e3966caa20f28fe",
-            "st2-st3-3" to "e6eba906a78d05c0",
+            "st2-st3-3" to "6a8a783c98e4d319",
             "st1-st3-2" to "f8666a38d52b5d70",
             "st4-st1-1" to "ee66e8ef2e1274c8",
             "st3-st4-2" to "74055e19538b6b46",

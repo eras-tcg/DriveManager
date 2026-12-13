@@ -56,9 +56,14 @@ class SelectHandler : ActionHandler<Select> {
         val label = action.label ?: if (action.target) "Objetivo" else "Elegida"
         // "que sumen hasta N en nivel": only cards that fit, and the board keeps the sum
         val sum = action.maxLevelSum
-        val fitting = if (sum == null) valid else valid.filter { (it.getLevel() ?: 0) <= sum }
-        ctx.ask(if (sum == null) instruction else instruction.removeSuffix(".") + " que sumen hasta $sum en nivel.", label, Selection.pool(ctx, selector),
-                fitting, kotlin.math.min(min, fitting.size), kotlin.math.min(max, fitting.size))
+        val strengthSum = if (action.maxStrengthSum == null) null else ctx.amount(action.maxStrengthSum)
+        val fitting = valid.filter { (sum == null || (it.getLevel() ?: 0) <= sum) && (strengthSum == null || ctx.strength(it) <= strengthSum) }
+        if (strengthSum != null && fitting.isEmpty()) return false
+        val text = if (sum != null) instruction.removeSuffix(".") + " que sumen hasta $sum en nivel."
+            else if (strengthSum != null) (if (action.target) "Elige " else "Selecciona ") + (if (selector.owner == Selector.Owner.OPPONENT) "enemigos" else "cartas") +
+                " que en fuerza sumen hasta $strengthSum."
+            else instruction
+        ctx.ask(text, label, Selection.pool(ctx, selector), fitting, kotlin.math.min(min, fitting.size), kotlin.math.min(max, fitting.size))
         if (sum != null) ctx.limitLevelSum(sum)
         return true
     }
@@ -71,6 +76,9 @@ class SelectHandler : ActionHandler<Select> {
         }
         val sum = action.maxLevelSum
         if (sum != null && valid.filter { picks.contains(it.instanceId) }.sumOf { it.getLevel() ?: 0 } > sum) return "Sus niveles deben sumar $sum o menos"
+        val strengthSum = if (action.maxStrengthSum == null) null else ctx.amount(action.maxStrengthSum)
+        if (strengthSum != null && valid.filter { picks.contains(it.instanceId) }.sumOf { ctx.strength(it) } > strengthSum)
+            return "Sus fuerzas deben sumar $strengthSum o menos"
         if (action.selector.self() == Selector.Self.REQUIRE && !picks.isEmpty()
                 && valid.none { ctx.isSelf(it) && picks.contains(it.instanceId) }) {
             return "Debes incluir esta carta"

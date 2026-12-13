@@ -95,16 +95,38 @@ object Resolution {
     }
 
     /**
-     * "puedes hacer A para hacer B": A, the step right after IfPossible (from `from`), can be done now. A is paid for B and
-     * can be paid even when B would do nothing (designer ruling 2026-10-30, Sombra Errante).
+     * "puedes hacer A para hacer B" in a resolution: A, the step right after IfPossible (from `from`), and B, the one after it,
+     * can both be done now; A is not done when B could not be (designer ruling 2026-12-13, which replaces that of 2026-10-30:
+     * Rosilión, Sombra Errante). B is judged before A is done, unless it works on what A leaves ("súbelo a tu mano para invocar
+     * … de nivel igual o menor": the card A moved, Investidura De Los Leones Dorados): then only A is. A cost (before ";") is
+     * still paid when its resolution would do nothing ([Chain.canActivate]).
      */
     @JvmStatic
     fun allPossibleAfterIfPossible(room: GameRoom, effect: PendingEffect, steps: List<EffectStep>?, from: Int): Boolean {
         for (i in from until steps!!.size) {
             if (steps[i] !is IfPossible) continue
-            return i + 1 >= steps.size || possible(room, effect, steps[i + 1])
+            if (i + 1 >= steps.size) return true
+            if (!possible(room, effect, steps[i + 1])) return false
+            return i + 2 >= steps.size || readsWhatWasDone(steps[i + 2]) || possible(room, effect, steps[i + 2])
         }
         return true
+    }
+
+    /** The step works on cards an earlier action of the effect leaves in its memory (the last moved, the ally chosen, a saved list). */
+    private fun readsWhatWasDone(step: EffectStep): Boolean {
+        val action = (step as? Do)?.action ?: return false
+        val selector = when (action) {
+            is com.drive.drive_manager.simulator.engine.effects.model.Action.Summon -> action.cards
+            is com.drive.drive_manager.simulator.engine.effects.model.Action.Play -> action.cards
+            is com.drive.drive_manager.simulator.engine.effects.model.Action.Move -> action.cards
+            is com.drive.drive_manager.simulator.engine.effects.model.Action.SetTapped -> action.cards
+            is com.drive.drive_manager.simulator.engine.effects.model.Action.Destroy -> action.cards
+            is com.drive.drive_manager.simulator.engine.effects.model.Action.Modify -> action.cards
+            is com.drive.drive_manager.simulator.engine.effects.model.Action.Select -> action.selector
+            else -> null
+        } ?: return false
+        return selector.fromMemory() || selector.waitsFor(com.drive.drive_manager.simulator.engine.effects.model.Memory.LAST)
+                || selector.waitsFor(com.drive.drive_manager.simulator.engine.effects.model.Memory.SUBJECT)
     }
 
     /** The enemy of the strength reduction that triggered the effect, still on the field with some strength. */

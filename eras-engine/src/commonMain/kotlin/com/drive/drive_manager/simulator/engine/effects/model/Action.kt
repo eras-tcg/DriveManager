@@ -205,11 +205,13 @@ sealed interface Action {
      * @param label    what is shown on a chosen card ("Al fondo"); null: "Objetivo" or "Elegida"
      * @param endsIfNone with nothing to pick, the rest of the effect does nothing ("elige 1 aliado; …")
      * @param maxLevelSum "elige criaturas … que sumen hasta N en nivel": the levels of those picked add up to N or less; null: no limit
+     * @param maxStrengthSum "destruye enemigos que en fuerza sumen hasta 4. Por cada criatura agotada en el campo aumenta en 2 el máximo
+     *                    elegible": the strengths of those picked add up to this amount or less, read when it is asked; null: no limit
      */
     @JvmRecord
     data class Select(
         val selector: Selector?, val target: Boolean, val saveAs: String?, val label: String?, val endsIfNone: Boolean,
-        val maxLevelSum: Int? = null,
+        val maxLevelSum: Int? = null, val maxStrengthSum: Amount? = null,
     ) : Action {
         constructor(selector: Selector?, target: Boolean, saveAs: String?, label: String?) : this(selector, target, saveAs, label, false)
 

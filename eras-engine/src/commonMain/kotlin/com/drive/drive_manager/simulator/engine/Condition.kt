@@ -159,7 +159,10 @@ sealed interface Condition {
             if (!sideIs(actor, event.playerId, controller) || !sideIs(owner, ownerOf(event), controller)) return false
             if (thisCard && source!!.instanceId != event.cardInstanceId) return false
             if ((from != null && from != event.fromZone) || (to != null && to != event.toZone)) return false
-            if (byEffect && event.effectId == null) return false
+            // A payment or a replacement of a card ("puedes agotar … para reducir", "en su lugar, puedes agotar…") is by effect too
+            if (byEffect && event.effectId == null && event.data?.get(EffectEngine.BY_EFFECT) != true) return false
+            // Exhausted to pay an effect's cost (before ";") is to activate it, not by effect (designer ruling 2026-12-13)
+            if (byEffect && event.data?.get(EffectEngine.BY_COST) == true) return false
             for (pair in data!!) {
                 val at = pair.indexOf('=')
                 val value = if (event.data == null) null else event.data!![pair.substring(0, at)]

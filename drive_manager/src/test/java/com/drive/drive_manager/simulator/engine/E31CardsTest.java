@@ -206,57 +206,7 @@ class E31CardsTest extends CardBatchSupport {
         assertThat(golth.isTapped()).isFalse();
     }
 
-    // ------------------------------------------------------------------ G01 Florrión
-
-    private static CardSlot florrion(String id) {
-        return creature(id, "Florrión", 1, 1, 1, "G", "hada", "vegetación");
-    }
-
-    @Test
-    void florrionTakesAFaunaVegetationOrStructure() {
-        host.getDeck().addAll(0, List.of(creature("f1", "Fauna", 1, 1, 1, "G", "fauna"), card("r1", "Roja", 1, 1, "R"),
-                structure("st", "Estructura", 1, "R")));
-        summon(florrion("fl"));
-        assertThat(room.getPrompt().getValidIds()).containsExactlyInAnyOrder("f1", "st");
-        answer("st");
-        settle();
-        assertThat(host.getHand()).extracting(CardSlot::getInstanceId).contains("st");
-    }
-
-    @Test
-    void florrionIsPlacedInTheRetaguardiaWhenAnAllyIsSummonedByEffect() {
-        CardSlot florrion = florrion("fl");
-        host.getHand().add(florrion);
-        summonByEffectToFront(creature("x", "Invocada", 1, 1, 2, "R"));
-        untilOffered(florrion);
-        accept(florrion);
-        settle();
-        assertThat(host.getField()).contains(florrion);
-        assertThat(EffectEngine.inFrontLine(florrion)).isFalse();
-    }
-
-    @Test
-    void florrionAsAResourceCanBeTributed() {
-        CardSlot summoner = onField(host, creature("s1", "Uno", 1, 1, 2, "G"), BACK);
-        CardSlot florrion = florrion("fl");
-        summoner.getResources().add(florrion);
-        CardSlot evo = creature("ev", "Evolución", 2, 2, 5, "G");
-        evo.setSpecialSummonKind("evolution");
-        evo.setSpecialCost(1);
-        host.getHand().add(evo);
-        CardEffects.registerRequirement("evolución", Req.summoner(1));
-        try {
-            assertThat(SpecialSummons.specialByPlayer(room, "host", "ev", "s1")).isNull();
-            stayBack();
-            untilOffered(evo);
-            accept(evo);
-            settle();
-            assertThat(host.getTributeZone()).contains(florrion);
-            assertThat(evo.getResources()).doesNotContain(florrion);
-        } finally {
-            CardEffects.registerRequirement("evolución", null);
-        }
-    }
+    // G01 Florrión: its new text is tested in E2VegetacionCardsTest
 
     // ------------------------------------------------------------------ G02 Tinflarus
 

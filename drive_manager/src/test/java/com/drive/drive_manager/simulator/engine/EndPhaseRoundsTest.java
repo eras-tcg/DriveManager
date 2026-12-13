@@ -28,6 +28,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Tag("engine")
 class EndPhaseRoundsTest {
 
+    // Guardia Del Muro starts exhausted in these tests: "puedes tributar 1 aliado para reactivar esta carta" is offered only with
+    // something to reactivate (designer ruling 2026-12-13, "puedes A para B")
+
     private final RoomService service = new RoomService();
     private GameRoom room;
     private PlayerState host;
@@ -58,7 +61,7 @@ class EndPhaseRoundsTest {
     void eachRoundChainsMandatoryThenOptionalActivePlayerFirst() {
         CardSlot fogler = onField(host, card("fog", "Fogler", 1, 1, "G"));
         fogler.setTapped(true);
-        onField(host, card("gm", "Guardia Del Muro", 2, 2, "W"));
+        onField(host, card("gm", "Guardia Del Muro", 2, 2, "W")).setTapped(true);
         onField(host, card("ally", "Aliado", 1, 1, "W"), BACK);
         onField(guest, utility("tv", "Trampa Vegetal"));
         onField(guest, card("apo", "Apostol De La Ruina", 3, 3, "P"));
@@ -79,7 +82,7 @@ class EndPhaseRoundsTest {
     void aDeclinedOptionalEffectIsAskedAgainWhileSomethingWasChained() {
         CardSlot fogler = onField(host, card("fog", "Fogler", 1, 1, "G"));
         fogler.setTapped(true);
-        onField(host, card("gm", "Guardia Del Muro", 2, 2, "W"));
+        onField(host, card("gm", "Guardia Del Muro", 2, 2, "W")).setTapped(true);
         onField(host, card("ally", "Aliado", 1, 1, "W"), BACK);
 
         int[] offers = {0};
@@ -102,7 +105,7 @@ class EndPhaseRoundsTest {
 
     @Test
     void anEndPhaseThatChainsNothingHasOneRound() {
-        onField(host, card("gm", "Guardia Del Muro", 2, 2, "W"));
+        onField(host, card("gm", "Guardia Del Muro", 2, 2, "W")).setTapped(true);
         onField(host, card("ally", "Aliado", 1, 1, "W"), BACK);
 
         assertThat(act("host", "ENTER_END_PHASE").getError()).isNull();
@@ -204,7 +207,7 @@ class EndPhaseRoundsTest {
 
     @Test
     void aDelayedEffectIsAppliedOnceBothPlayersPass() {
-        onField(host, card("gm", "Guardia Del Muro", 2, 2, "W"));
+        onField(host, card("gm", "Guardia Del Muro", 2, 2, "W")).setTapped(true);
         onField(host, card("ally", "Aliado", 1, 1, "W"), BACK);
         CardSlot segador = onField(host, card("seg", "Segador De Almas", 1, 1, "P"));
         delayed("host", "seg");
@@ -232,7 +235,7 @@ class EndPhaseRoundsTest {
         // "tribútala al final del turno" of the rival
         for (boolean guardiaFirst : new boolean[] {true, false}) {
             setUp();
-            onField(host, card("gm", "Guardia Del Muro", 2, 2, "W"));
+            onField(host, card("gm", "Guardia Del Muro", 2, 2, "W")).setTapped(true);
             onField(host, card("ally", "Aliado", 1, 1, "W"), BACK);
             CardSlot segador = onField(guest, card("seg", "Segador De Almas", 1, 1, "P"));
             delayed("guest", "seg");
