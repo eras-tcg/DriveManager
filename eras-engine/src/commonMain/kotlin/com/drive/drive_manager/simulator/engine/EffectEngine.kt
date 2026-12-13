@@ -58,6 +58,19 @@ object EffectEngine {
     /** "no puede agotarse": it cannot be exhausted (by effects, nor to declare an attack). */
     const val CANNOT_TAP = "No puede agotarse"
 
+    /**
+     * Event data: a card's payment or replacement did it ("puedes agotar 1 carta Verde … para reducir", "en su lugar, puedes agotar 2
+     * cartas Verdes"), with no effect resolving; with "byCard", the card whose it is ("si esta carta es agotada por efectos de tus cartas Verdes").
+     */
+    const val BY_EFFECT = "byEffect"
+
+    /** Event data: done to pay an effect's cost (before ";"): to activate it, not by effect (designer ruling 2026-12-13). */
+    const val BY_COST = "byCost"
+
+    /** The data of an event done by `card`'s payment or replacement (see [BY_EFFECT]). */
+    @JvmStatic
+    fun byEffectOf(card: CardSlot): MutableMap<String, Any?> = frozenMapOf<String, Any?>("byCard", card.instanceId, BY_EFFECT, true)
+
     /** "no puede ser destruido por enfrentamiento" (as attacker or as blocker). */
     const val NO_CLASH_DESTRUCTION = "No puede ser destruida por enfrentamiento"
     /** "no puede ser objetivo de efectos de cartas oponentes [nivel N o menor]": "Inmune" or "Inmune N". */
@@ -189,10 +202,16 @@ object EffectEngine {
         if (effect != null) {
             e.effectId = effect.id
             e.resolutionId = effect.resolutionId
-            // A tribute by an effect always says by which card ("si esta carta es tributada por efecto de 1 [bestia]")
-            if (GameEvent.TRIBUTE == type && (data == null || !data.containsKey("byCard")) && effect.sourceInstanceId != null) {
+            // A tribute or an exhaustion by an effect always says by which card ("si esta carta es tributada por efecto de 1 [bestia]",
+            // "si esta carta es agotada por efectos de tus cartas Verdes")
+            if ((GameEvent.TRIBUTE == type || GameEvent.TAP == type) && (data == null || !data.containsKey("byCard")) && effect.sourceInstanceId != null) {
                 data = if (data == null) Platform.hashMap() else Platform.hashMap(data)
                 data["byCard"] = effect.sourceInstanceId
+            }
+            val paying = if (GameEvent.TAP != type || effect.scriptId == null) null else CardEffects.byId(effect.scriptId!!)
+            if (paying != null && effect.costIndex < paying.cost.orEmpty().size) {
+                data = if (data == null) Platform.hashMap() else Platform.hashMap(data)
+                data[BY_COST] = true
             }
         }
         e.data = data

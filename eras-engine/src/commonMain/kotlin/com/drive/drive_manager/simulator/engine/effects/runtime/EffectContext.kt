@@ -147,6 +147,18 @@ interface EffectContext {
     /** A summon by effect. */
     fun summon(card: CardSlot?, reduce: Int, toFront: Boolean)
 
+    /**
+     * "cuando fueras a invocar esta carta: puedes agotar …" (a Reactivo–Modificador with a payment to choose) also modifies a summon
+     * by effect: asks for it when one applies to `card` and its cost, after the effect's `reduce`, is above 0. `true`: asked.
+     */
+    fun askSummonPayment(card: CardSlot, reduce: Int): Boolean
+
+    /** Drops what the effect keeps under `name` (a memory of its own, not the targets or the last cards moved). */
+    fun forget(name: String)
+
+    /** Pays the modifier asked by [askSummonPayment] with the cards picked; returns how much it lowers the cost. */
+    fun paySummon(card: CardSlot, picks: List<String?>): Int
+
     /** A play by effect. */
     fun play(card: CardSlot?, reduce: Int)
 

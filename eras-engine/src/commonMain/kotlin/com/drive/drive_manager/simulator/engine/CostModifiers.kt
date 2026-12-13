@@ -15,6 +15,9 @@ import com.drive.drive_manager.simulator.room.PlayerState
  */
 object CostModifiers {
 
+    /** A payment's count meaning "tantas como quieras". */
+    const val ANY_NUMBER = 99
+
     /** The event whose cost it changes; EFFECT_SUMMON: "cuando algún aliado fuera a ser invocado por efecto". */
     enum class Event { SPECIAL_SUMMON, PLAY, SUMMON, EFFECT_SUMMON }
 
@@ -229,11 +232,12 @@ object CostModifiers {
      * The modifier changes the cost of this event. An absolute change of the card's own summon cost ("si no controlas cartas,
      * esta carta cuesta 1 gema": holder SELF, nothing to pay) is part of its cost, so it also counts when an effect summons it
      * paying its cost, after that effect's own reduction (cost 2, "cuesta 1" with nothing on the field, summoned "reduciendo su
-     * coste en 1": it costs 0).
+     * coste en 1": it costs 0). One with a payment to choose (Hydra Diente de León) is asked by the effect that summons it.
      */
     private fun appliesTo(m: CostModifier, event: Event?): Boolean {
         if (m.event == event) return true
-        return event == Event.EFFECT_SUMMON && m.event == Event.SUMMON && m.holder == Holder.SELF && m.payment?.kind == PaymentKind.NONE
+        // "cuando fueras a invocar esta carta: …" modifies its summon, normal or by effect (designer ruling 2026-12-13, Hydra Diente de León)
+        return event == Event.EFFECT_SUMMON && m.event == Event.SUMMON && m.holder == Holder.SELF
     }
 
     /** `card`: the card whose cost it lowers, never part of the payment ("envía otras 5…": it may be in the Tributos). */
@@ -246,7 +250,7 @@ object CostModifiers {
                 else player.field.any { c -> c !== card && c.resources.orEmpty().size >= (payment.per ?: payment.count) }
             PaymentKind.TRIBUTES_TO_DECK_BOTTOM, PaymentKind.TRIBUTE_AS_RESOURCE, PaymentKind.TRIBUTES_TO_DECK_TOP -> tributesFor(player, payment, card).size >= (payment.per ?: payment.count)
                     && (!payment.withHolder || tributesFor(player, payment, card).contains(holder))
-            PaymentKind.TAP_CARD -> player.field.count { c -> !c.tapped && payment.filter!!.matches(c) } >= payment.count
+            PaymentKind.TAP_CARD -> player.field.count { c -> !c.tapped && payment.filter!!.matches(c) } >= (payment.per ?: payment.count)
             PaymentKind.SELF_DAMAGE -> !player.lifeStack.isEmpty()
         }
     }
@@ -261,6 +265,9 @@ object CostModifiers {
                 val most = if (summoner != null) summoner.resources.orEmpty().size
                     else player!!.field.filter { it !== card }.maxOfOrNull { it.resources.orEmpty().size } ?: 0
                 u.modifier.reduceNow(room, player!!.userId) * payment.times(min(payment.count, most))
+            // "por cada una / por cada 5": as many times as what can pay it
+            } else if (payment.per != null && payment.needsChoice()) {
+                reductionFor(room, player!!, u, min(payment.count, paymentOptions(player, u, card, summoner).size))
             } else u.modifier.reduceNow(room, player!!.userId)
         }
     }
@@ -317,7 +324,7 @@ object CostModifiers {
             if (use.modifier.payment.kind == PaymentKind.TAP_SELF) {
                 room.usedThisTurn.remove(tapKey(use.holder, card!!, true))
                 use.holder.tapped = true
-                EffectEngine.record(room, GameEvent.TAP, player.userId, use.holder, null, null, null, null,
+                EffectEngine.record(room, GameEvent.TAP, player.userId, use.holder, null, null, null, EffectEngine.byEffectOf(use.holder),
                     player.username + " agota " + use.holder.cardName + " para reducir en " + use.modifier.reduceNow(room, player.userId) + " el coste")
             }
             reduced += use.modifier.reduceNow(room, player.userId)
@@ -347,6 +354,81 @@ object CostModifiers {
     @JvmStatic
     fun reductionFor(room: GameRoom, player: PlayerState, use: Use, paid: Int): Int {
         return use.modifier.reduceNow(room, player.userId) * use.modifier.payment!!.times(paid)
+    }
+
+    /** What a payment took and how much it lowers the cost. */
+    @JvmRecord
+    data class Paid(val cards: List<CardSlot>, val reduce: Int)
+
+    /**
+     * Pays `use` with the cards the player picked (ids among [paymentOptions]; for SELF_DAMAGE, the lives taken), before `card`'s
+     * summon: every kind of payment in one place, for a normal, a special or a by-effect summon. The reduction it gives is
+     * [CostModifier.reduceNow] once per [Payment.times] of what was paid (per life for SELF_DAMAGE). It does not mark the use.
+     *
+     * @param summoner the special summon's summoner, whose Recursos may pay (SUMMONER_RESOURCES_TO_TRIBUTES) or receive
+     *                 (TRIBUTE_AS_RESOURCE) it; null: `card` itself
+     * @param what     how the cost is named in the history ("el coste especial", "el coste de X")
+     */
+    @JvmStatic
+    fun pay(room: GameRoom, player: PlayerState, use: Use, picks: List<String?>, card: CardSlot, summoner: CardSlot?, what: String): Paid {
+        val payment = use.modifier.payment!!
+        if (payment.kind == PaymentKind.SELF_DAMAGE) {
+            var times = 0
+            while (times < min(picks.size, payment.count) && !player.lifeStack.isEmpty()) {
+                Answers.selfDamage(room, player, use.holder, payment.damage())
+                times++
+            }
+            return Paid(frozenListOf(), use.modifier.reduceNow(room, player.userId) * times)
+        }
+        val options = paymentOptions(player, use, card, summoner)
+        val paid: MutableList<CardSlot> = ArrayList()
+        for (id in picks) {
+            val c = options.firstOrNull { it.instanceId == id } ?: continue
+            if (paid.contains(c) || paid.size >= payment.count) continue
+            when (payment.kind!!) {
+                // "puedes agotar 1 carta [filtro] bajo tu control para reducir…": by the modifier's card
+                PaymentKind.TAP_CARD -> {
+                    if (c.tapped) continue
+                    c.tapped = true
+                    EffectEngine.record(room, GameEvent.TAP, player.userId, c, null, null, null, EffectEngine.byEffectOf(use.holder),
+                        player.username + " agota " + EffectEngine.name(c) + " para reducir " + what)
+                }
+                // A Recurso of the summoner goes to the Tributos (tributed)
+                PaymentKind.SUMMONER_RESOURCES_TO_TRIBUTES -> {
+                    val from = summoner ?: card
+                    from.resources!!.remove(c)
+                    c.faceDown = false
+                    player.tributeZone.add(c)
+                    EffectEngine.record(room, GameEvent.TRIBUTE, player.userId, c, "resources", "tributeZone", null,
+                        frozenMapOf<String, Any?>("byCard", card.instanceId),
+                        player.username + " tributa " + EffectEngine.name(c) + " de los recursos de " + EffectEngine.name(from))
+                }
+                PaymentKind.TRIBUTES_TO_DECK_TOP -> {
+                    player.tributeZone.remove(c)
+                    c.faceDown = true
+                    player.deck.add(0, c)
+                    EffectEngine.record(room, GameEvent.SEND, player.userId, c, "tributeZone", "deck", null, frozenMapOf<String, Any?>("position", "top"), null)
+                }
+                // It becomes a Recurso of the summoner, which passes its Recursos on to the creature it summons
+                PaymentKind.TRIBUTE_AS_RESOURCE -> {
+                    val to = summoner ?: card
+                    player.tributeZone.remove(c)
+                    c.faceDown = false
+                    to.resources!!.add(c)
+                    EffectEngine.record(room, GameEvent.SEND, player.userId, c, "tributeZone", "resources", null, frozenMapOf<String, Any?>("to", to.instanceId),
+                        player.username + " añade " + EffectEngine.name(c) + " como recurso de " + EffectEngine.name(to))
+                }
+                PaymentKind.TRIBUTES_TO_DECK_BOTTOM -> {
+                    player.tributeZone.remove(c)
+                    c.faceDown = true
+                    player.deck.add(c)
+                    EffectEngine.record(room, GameEvent.SEND, player.userId, c, "tributeZone", "deck", null, frozenMapOf<String, Any?>("position", "bottom"), null)
+                }
+                PaymentKind.NONE, PaymentKind.TAP_SELF, PaymentKind.SELF_DAMAGE -> continue
+            }
+            paid.add(c)
+        }
+        return Paid(paid, reductionFor(room, player, use, paid.size))
     }
 
     /** The first one that asks the player for its payment (Flambreik's tributes), or null. */
@@ -385,6 +467,11 @@ object CostModifiers {
         if (payment.kind == PaymentKind.SELF_DAMAGE) {
             return "Hasta " + payment.count + " veces: puedes infligirte " + payment.damage() + " de daño directo para reducir en " + use.modifier.reduce +
                     " el coste especial. Elige tantas vidas del tope como veces, o ninguna."
+        }
+        if (payment.kind == PaymentKind.TAP_CARD && payment.per != null) {
+            val many = if (payment.count >= ANY_NUMBER) "tantas cartas bajo tu control como quieras" else "hasta " + payment.count + " cartas bajo tu control"
+            return "Puedes agotar " + many + " (cada una " + payment.filter!!.describe() + "): por cada " +
+                    (if (payment.per == 1) "una" else payment.per.toString()) + " reduce en " + use.modifier.reduce + " el coste. Elige las cartas, o ninguna."
         }
         if (payment.kind == PaymentKind.TAP_CARD) {
             return "Puedes agotar 1 carta " + payment.filter!!.describe() + " bajo tu control para reducir en " + use.modifier.reduce +

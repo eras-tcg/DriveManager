@@ -341,7 +341,7 @@ internal object CardModelReader {
     }
 
     private fun readActionSelect(o: JsonObject, at: String): com.drive.drive_manager.simulator.engine.effects.model.Action.Select {
-        J.fields(o, at, "Action.Select", setOf("selector", "target", "saveAs", "label", "endsIfNone", "maxLevelSum"), true)
+        J.fields(o, at, "Action.Select", setOf("selector", "target", "saveAs", "label", "endsIfNone", "maxLevelSum", "maxStrengthSum"), true)
         return com.drive.drive_manager.simulator.engine.effects.model.Action.Select(
             selector = J.value(o, "selector", at, ::selector),
             target = J.bool(o, "target", at),
@@ -349,6 +349,7 @@ internal object CardModelReader {
             label = J.str(o, "label", at),
             endsIfNone = J.bool(o, "endsIfNone", at),
             maxLevelSum = J.intOrNull(o, "maxLevelSum", at),
+            maxStrengthSum = J.value(o, "maxStrengthSum", at, ::amount),
         )
     }
 

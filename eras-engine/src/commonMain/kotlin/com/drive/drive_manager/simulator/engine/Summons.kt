@@ -17,6 +17,7 @@ import com.drive.drive_manager.simulator.engine.EffectEngine.keywordLevel
 import com.drive.drive_manager.simulator.engine.EffectEngine.log
 import com.drive.drive_manager.simulator.engine.EffectEngine.name
 import com.drive.drive_manager.simulator.engine.EffectEngine.pay
+import com.drive.drive_manager.simulator.engine.EffectEngine.names
 import com.drive.drive_manager.simulator.engine.EffectEngine.record
 import com.drive.drive_manager.simulator.engine.EffectEngine.rulesPrompt
 import com.drive.drive_manager.simulator.engine.EffectEngine.zone
@@ -61,9 +62,8 @@ object Summons {
         val canSacrifice = CardEffects.sacrificeToSummon(card)
         val bySacrifice = if (canSacrifice == null) 0 else allies(player).filter { c -> canSacrifice.matches(c) && !name(c).equals(name(card), ignoreCase = true) }
                 .map { c -> if (c.cost == null) 0 else c.cost!! }.sortedDescending().take(CardEffects.sacrificeUpTo(card)).sum()
-        val byPayment = CostModifiers.choice(room, player, CostModifiers.Event.SUMMON, null, card, null)
-            ?.let { u -> CostModifiers.reductionFor(room, player!!, u, kotlin.math.min(u.modifier.payment!!.count, CostModifiers.paymentOptions(player, u, card).size)) } ?: 0
-        if (!canPay(room, userId, max(0, cost - bySacrifice - byPayment - CostModifiers.available(room, player, CostModifiers.Event.SUMMON, null, card, null))))
+        // CostModifiers.available counts a payment to choose too, as much as what can pay it ("por cada 5…")
+        if (!canPay(room, userId, max(0, cost - bySacrifice - CostModifiers.available(room, player, CostModifiers.Event.SUMMON, null, card, null))))
             return "No tienes gemas suficientes: tienes " + gemsOf(room, userId) + " y cuesta " + cost
         return null
     }
@@ -132,7 +132,8 @@ object Summons {
         if (discount == null && choice != null && cost > 0) {
             val options = CostModifiers.paymentOptions(player, choice, card)
             rulesPrompt(room, userId, PromptPurpose.SUMMONER_DISCOUNT.id(), name(choice.holder) + " · " + choice.modifier.label,
-                    CostModifiers.describe(choice), "Pagar", options, player.tributeZone)
+                    CostModifiers.describe(choice), if (choice.modifier.payment!!.kind == CostModifiers.PaymentKind.TAP_CARD) "Agotar" else "Pagar", options,
+                    if (choice.modifier.payment.kind == CostModifiers.PaymentKind.TAP_CARD) player.field else player.tributeZone)
             room.prompt!!.min = 0
             room.prompt!!.max = kotlin.math.min(choice.modifier.payment!!.count, options.size)
             room.prompt!!.subjectId = card.instanceId
@@ -143,20 +144,10 @@ object Summons {
             room.usedThisTurn.remove(discount)
             val ids = discount.substring(discountKey.length)
             if (choice != null && ids.isNotEmpty()) {
-                val options = CostModifiers.paymentOptions(player, choice, card)
-                val paid = ids.split(",").mapNotNull { id -> find(options, id) }
-                val lower = CostModifiers.reductionFor(room, player, choice, paid.size)
-                for (c in paid) {
-                    player.tributeZone.remove(c)
-                    c.faceDown = true
-                    player.deck.add(c)
-                }
-                if (paid.isNotEmpty()) {
-                    CostModifiers.markUsed(room, player, choice)
-                    log(room, player.username + " envía " + paid.size + " " + (if (paid.size == 1) "tributo" else "tributos") + " al fondo de su mazo para reducir en "
-                            + lower + " el coste de " + name(card), null)
-                }
-                cost = max(0, cost - lower)
+                val paid = CostModifiers.pay(room, player, choice, ids.split(","), card, null, "el coste de " + name(card))
+                if (paid.cards.isNotEmpty()) CostModifiers.markUsed(room, player, choice)
+                if (paid.reduce > 0) log(room, name(choice.holder) + " reduce en " + paid.reduce + " el coste de " + name(card) + names(paid.cards), null)
+                cost = max(0, cost - paid.reduce)
             }
         }
         cost = max(0, cost - CostModifiers.applyAutomatic(room, player, CostModifiers.Event.SUMMON, null, card, null, cost))

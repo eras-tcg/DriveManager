@@ -3,6 +3,7 @@ package com.drive.drive_manager.simulator.engine.effects.actions
 import kotlin.math.max
 import kotlin.math.min
 import com.drive.drive_manager.simulator.engine.JavaText
+import com.drive.drive_manager.simulator.engine.frozenListOf
 import com.drive.drive_manager.simulator.engine.effects.model.Action.Summon
 import com.drive.drive_manager.simulator.engine.effects.model.Selector
 import com.drive.drive_manager.simulator.engine.effects.runtime.ActionHandler
@@ -14,11 +15,24 @@ import com.drive.drive_manager.simulator.room.CardSlot
 /** "invoca": a summon by effect (rule 9.1.0.2): pays the cost, enters the Retaguardia unless it says otherwise, then the regulatory draw. */
 class SummonHandler : ActionHandler<Summon> {
 
+    private companion object {
+        /** The effect's memory of the creature chosen while its modifier's payment is asked. */
+        const val PAYING = "summon-payment"
+    }
+
     override fun possible(ctx: EffectContext, action: Summon): Boolean {
         return candidates(ctx, action).size >= max(1, ctx.amount(action.cards!!.min))
     }
 
     override fun run(ctx: EffectContext, action: Summon): Boolean {
+        // The creature chosen waits for the payment of its own modifier ("cuando fueras a invocar esta carta: puedes agotar …")
+        val waiting = ctx.saved(PAYING).firstOrNull()?.let { ctx.find(it) }
+        if (waiting != null) {
+            if (ctx.askSummonPayment(waiting, ctx.amount(action.reduce))) return true
+            ctx.forget(PAYING)
+            apply(ctx, action, frozenListOf(waiting), 0)
+            return false
+        }
         val selector = action.cards!!
         val valid = candidates(ctx, action)
         if (valid.isEmpty()) {
@@ -27,7 +41,7 @@ class SummonHandler : ActionHandler<Summon> {
         }
         val max = min(ctx.amount(selector.max), valid.size)
         if (selector.mode() != Selector.Mode.CHOOSE) {
-            apply(ctx, action, ArrayList(valid.subList(0, max)))
+            apply(ctx, action, ArrayList(valid.subList(0, max)), 0)
             return false
         }
         val reduce = ctx.amount(action.reduce)
@@ -46,6 +60,13 @@ class SummonHandler : ActionHandler<Summon> {
     }
 
     override fun answer(ctx: EffectContext, action: Summon, answer: Answer): String? {
+        val waiting = ctx.saved(PAYING).firstOrNull()?.let { ctx.find(it) }
+        if (waiting != null) {
+            val lower = ctx.paySummon(waiting, answer.picks!!)
+            ctx.forget(PAYING)
+            apply(ctx, action, frozenListOf(waiting), lower)
+            return null
+        }
         val valid = candidates(ctx, action)
         val picked = ArrayList<CardSlot>()
         for (id in answer.picks!!) {
@@ -55,7 +76,13 @@ class SummonHandler : ActionHandler<Summon> {
         val reduce = ctx.amount(action.reduce)
         val total = picked.sumOf { max(0, (if ("creature" == it.cardType) ctx.summonCost(it) else ctx.playCost(it)) - reduce) }
         if (!ctx.canPay(total)) return "No tienes gemas para pagarlas todas ($total)"
-        apply(ctx, action, picked)
+        // One creature with a modifier to pay: asked next, on this same action (no card file puts a Summon in a Sequence)
+        if (picked.size == 1 && "creature" == picked[0].cardType && ctx.askSummonPayment(picked[0], reduce)) {
+            ctx.save(PAYING, frozenListOf(picked[0].instanceId))
+            ctx.goOn()
+            return null
+        }
+        apply(ctx, action, picked, 0)
         return null
     }
 
@@ -73,9 +100,10 @@ class SummonHandler : ActionHandler<Summon> {
         }
     }
 
-    private fun apply(ctx: EffectContext, action: Summon, cards: List<CardSlot>) {
+    /** `paid`: what the creature's own modifier lowered its cost by ([EffectContext.paySummon]). */
+    private fun apply(ctx: EffectContext, action: Summon, cards: List<CardSlot>, paid: Int) {
         val reduce = ctx.amount(action.reduce)
-        for (card in cards) if ("creature" == card.cardType) ctx.summon(card, reduce, action.toFront) else ctx.play(card, reduce)
+        for (card in cards) if ("creature" == card.cardType) ctx.summon(card, reduce + paid, action.toFront) else ctx.play(card, reduce)
         ctx.done(!cards.isEmpty())
     }
 }

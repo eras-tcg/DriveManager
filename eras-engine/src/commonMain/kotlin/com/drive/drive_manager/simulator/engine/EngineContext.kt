@@ -675,6 +675,32 @@ internal class EngineContext(private val room: GameRoom, private val effect: Pen
         return max(0, cost - CostModifiers.available(room, player(), CostModifiers.Event.EFFECT_SUMMON, null, card, null))
     }
 
+    override fun askSummonPayment(card: CardSlot, reduce: Int): Boolean {
+        val player = player() ?: return false
+        val use = CostModifiers.choice(room, player, CostModifiers.Event.EFFECT_SUMMON, null, card, null) ?: return false
+        if ((card.cost ?: 0) - reduce <= 0) return false
+        val options = CostModifiers.paymentOptions(player, use, card)
+        if (options.isEmpty()) return false
+        val taps = use.modifier.payment!!.kind == CostModifiers.PaymentKind.TAP_CARD
+        ask(CostModifiers.describe(use), if (taps) "Agotar" else "Pagar", if (taps) player.field else player.tributeZone, options, 0,
+            min(use.modifier.payment.count, options.size))
+        return true
+    }
+
+    override fun forget(name: String) {
+        effect.saved.remove(name)
+    }
+
+    override fun paySummon(card: CardSlot, picks: List<String?>): Int {
+        val player = player() ?: return 0
+        val use = CostModifiers.choice(room, player, CostModifiers.Event.EFFECT_SUMMON, null, card, null) ?: return 0
+        val paid = CostModifiers.pay(room, player, use, picks, card, null, "el coste de " + EffectEngine.name(card))
+        if (paid.cards.isNotEmpty()) CostModifiers.markUsed(room, player, use)
+        if (paid.reduce > 0) EffectEngine.log(room, EffectEngine.name(use.holder) + " reduce en " + paid.reduce + " el coste de " + EffectEngine.name(card)
+                + EffectEngine.names(paid.cards), null)
+        return paid.reduce
+    }
+
     override fun playCost(card: CardSlot): Int {
         return CardEffects.playCost(room, effect.controllerId, card)
     }

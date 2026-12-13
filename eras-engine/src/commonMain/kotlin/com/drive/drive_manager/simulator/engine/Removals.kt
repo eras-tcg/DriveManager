@@ -6,6 +6,7 @@ import kotlin.jvm.JvmRecord
 import kotlin.math.min
 import com.drive.drive_manager.simulator.engine.Chain.advance
 import com.drive.drive_manager.simulator.engine.EffectEngine.ALLY_DESTROYED_BY_OPPONENT
+import com.drive.drive_manager.simulator.engine.EffectEngine.BY_EFFECT
 import com.drive.drive_manager.simulator.engine.EffectEngine.CAUSE_BATTLE
 import com.drive.drive_manager.simulator.engine.EffectEngine.CAUSE_EFFECT
 import com.drive.drive_manager.simulator.engine.EffectEngine.CAUSE_MANUAL
@@ -557,7 +558,8 @@ object Removals {
             room.pendingRemovals.removeAt(0)
             for (tapped in chosen) {
                 tapped.tapped = true
-                record(room, GameEvent.TAP, player.userId, tapped, null, null, null, frozenMapOf<String, Any?>("ownerId", player.userId),
+                record(room, GameEvent.TAP, player.userId, tapped, null, null, null,
+                    frozenMapOf<String, Any?>("ownerId", player.userId, "byCard", pending.cardId, BY_EFFECT, true),
                     player.username + " agota " + name(tapped) + ": " + (if (card == null) "la carta" else name(card))
                             + " no es " + (if (pending.destroy) "destruida" else "removida"))
             }
