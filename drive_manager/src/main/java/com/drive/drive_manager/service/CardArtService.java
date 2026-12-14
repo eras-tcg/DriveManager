@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * A card's illustration alone (not the finished card), set from the card editor: kept as it came (JPG, PNG or WebP)
@@ -93,6 +94,17 @@ public class CardArtService {
         return s == null || s.isBlank() ? null : s;
     }
 
+    private final AtomicLong lastStamp = new AtomicLong();
+
+    /**
+     * The time in a new file's key, never the same twice: two uploads in the same millisecond would give the same key,
+     * and dropping the file before would then delete the one just stored.
+     */
+    private long stamp() {
+        long now = Instant.now().toEpochMilli();
+        return lastStamp.updateAndGet(last -> Math.max(now, last + 1));
+    }
+
     /**
      * Stores a new art for the card and drops the one it had: the card after it, empty if none. A different picture
      * leaves its creature's cut-out behind (it was cut from the old one); the same picture again keeps it.
@@ -104,7 +116,7 @@ public class CardArtService {
         return cards.findById(cardId).map(card -> {
             String old = card.getArtKey();
             boolean same = old != null && read(old).map(b -> Arrays.equals(b, bytes)).orElse(false);
-            String key = "card-art/" + cardId + "/" + Instant.now().toEpochMilli() + "." + type.substring(6);
+            String key = "card-art/" + cardId + "/" + stamp() + "." + type.substring(6);
             store.put(key, bytes, type);
             card.setArtKey(key);
             card.setArtType(type);
@@ -124,7 +136,7 @@ public class CardArtService {
         if (bytes.length > MAX_BYTES) throw new IllegalArgumentException("La imagen pesa más de 25 MB");
         return cards.findById(cardId).map(card -> {
             String old = card.getRenderKey();
-            String key = "card-render/" + cardId + "/" + Instant.now().toEpochMilli() + "." + type.substring(6);
+            String key = "card-render/" + cardId + "/" + stamp() + "." + type.substring(6);
             store.put(key, bytes, type);
             card.setRenderKey(key);
             Card saved = cards.save(card);
@@ -140,7 +152,7 @@ public class CardArtService {
         if (bytes.length > MAX_BYTES) throw new IllegalArgumentException("La imagen pesa más de 25 MB");
         return cards.findById(cardId).map(card -> {
             String old = card.getShineKey();
-            String key = "card-shine/" + cardId + "/" + Instant.now().toEpochMilli() + ".png";
+            String key = "card-shine/" + cardId + "/" + stamp() + ".png";
             store.put(key, bytes, "image/png");
             card.setShineKey(key);
             Card saved = cards.save(card);
@@ -155,7 +167,7 @@ public class CardArtService {
         if (bytes.length > MAX_BYTES) throw new IllegalArgumentException("La imagen pesa más de 25 MB");
         return cards.findById(cardId).map(card -> {
             String old = card.getCreatureKey();
-            String key = "card-creature/" + cardId + "/" + Instant.now().toEpochMilli() + ".png";
+            String key = "card-creature/" + cardId + "/" + stamp() + ".png";
             store.put(key, bytes, "image/png");
             card.setCreatureKey(key);
             Card saved = cards.save(card);
