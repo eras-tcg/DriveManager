@@ -222,8 +222,9 @@ object SpecialSummons {
             if (!materials.isEmpty()) room.usedThisTurn.add(DISCOUNT_MATERIALS + card.instanceId + "|" + ids(materials).joinToString(","))
             val fromSummoner = use.modifier.payment!!.kind == CostModifiers.PaymentKind.SUMMONER_RESOURCES_TO_TRIBUTES
             rulesPrompt(room, player.userId, PromptPurpose.SUMMONER_DISCOUNT.id(), name(use.holder) + " · " + use.modifier.label,
-                    CostModifiers.describe(use), "Pagar", CostModifiers.paymentOptions(player, use, card, summoner),
-                    if (fromSummoner) summoner!!.resources else player.tributeZone)
+                    CostModifiers.describe(use), if (use.modifier.payment!!.kind == CostModifiers.PaymentKind.TAP_CARD) "Agotar" else "Pagar",
+                    CostModifiers.paymentOptions(player, use, card, summoner),
+                    CostModifiers.paymentShown(player, use, summoner))
             room.prompt!!.max = use.modifier.payment!!.count
             // "hasta N" ones: any number of them, or none
             if (use.modifier.payment!!.kind == CostModifiers.PaymentKind.SELF_DAMAGE || fromSummoner) room.prompt!!.min = 0

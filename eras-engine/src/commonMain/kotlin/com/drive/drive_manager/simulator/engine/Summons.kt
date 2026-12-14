@@ -133,7 +133,7 @@ object Summons {
             val options = CostModifiers.paymentOptions(player, choice, card)
             rulesPrompt(room, userId, PromptPurpose.SUMMONER_DISCOUNT.id(), name(choice.holder) + " · " + choice.modifier.label,
                     CostModifiers.describe(choice), if (choice.modifier.payment!!.kind == CostModifiers.PaymentKind.TAP_CARD) "Agotar" else "Pagar", options,
-                    if (choice.modifier.payment.kind == CostModifiers.PaymentKind.TAP_CARD) player.field else player.tributeZone)
+                    CostModifiers.paymentShown(player, choice, null))
             room.prompt!!.min = 0
             room.prompt!!.max = kotlin.math.min(choice.modifier.payment!!.count, options.size)
             room.prompt!!.subjectId = card.instanceId

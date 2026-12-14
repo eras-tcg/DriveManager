@@ -456,6 +456,14 @@ object CostModifiers {
         return if (payment.needsChoice()) tributesFor(player, payment, card) else frozenListOf()
     }
 
+    /** The cards the payment's choice shows: the zone its options come from (agotar: the field; the summoner's Recursos; else the Tributos). */
+    @JvmStatic
+    fun paymentShown(player: PlayerState, use: Use, summoner: CardSlot?): List<CardSlot> = when (use.modifier.payment!!.kind) {
+        PaymentKind.TAP_CARD -> player.field
+        PaymentKind.SUMMONER_RESOURCES_TO_TRIBUTES -> summoner?.resources.orEmpty()
+        else -> player.tributeZone
+    }
+
     /** What is asked, for the choice. */
     @JvmStatic
     fun describe(use: Use): String {
