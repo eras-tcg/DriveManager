@@ -145,6 +145,26 @@ class CostModifierTest {
     }
 
     @Test
+    void cylvausShowsTheGreenCardsOfTheFieldToTap() {
+        // "puedes agotar 1 carta Verde": its choice shows the field, not the Tributos (it showed none: "No hay cartas que cumplan")
+        CardSlot cylvaus = onField(host, card("cy", "Cylvaus", 2, 2, "G"));
+        CardSlot green = card("gr", "Verde", 1, 1, "G");
+        green.setCardType("structure");
+        onField(host, green);
+        CardSlot evolved = card("evo", "Evolución", 3, 3, "G");
+        evolved.setSpecialSummonKind("evolution");
+        evolved.setSpecialCost(2);
+        evolved.setRequirement("criatura nivel 2.");
+        Req.program(evolved);
+        host.getHand().add(evolved);
+
+        assertThat(SpecialSummons.specialByPlayer(room, "host", "evo", "cy")).isNull();
+        assertThat(room.getPrompt().getPurpose()).isEqualTo(PromptPurpose.SUMMONER_DISCOUNT.id());
+        assertThat(room.getPrompt().getValidIds()).contains("gr");
+        assertThat(room.getPrompt().getCards()).extracting(CardSlot::getInstanceId).contains("gr");
+    }
+
+    @Test
     void anEvolutionIsOfferedOnlyWithASummonerItCanBePaidWith() {
         // 1 gem and a cost of 2: only Cría De Dragón Rúnico's discount pays it, and that discount is only for it as the summoner
         room.setSharedCounter(-1);
