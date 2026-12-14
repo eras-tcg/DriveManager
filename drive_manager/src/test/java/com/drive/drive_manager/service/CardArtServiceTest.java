@@ -153,6 +153,19 @@ class CardArtServiceTest {
     }
 
     @Test
+    void uploadsInARowNeverReuseAKeySoTheNewFileIsNotDeleted() {
+        byte[] png = {(byte) 0x89, 'P', 'N', 'G', 0, 0, 0, 0, 0, 0, 0, 0};
+        java.util.Set<String> keys = new java.util.HashSet<>();
+        // Many in the same millisecond, as a fast machine does
+        for (int i = 0; i < 50; i++) {
+            service.setCreature("m1", png);
+            keys.add(card.getCreatureKey());
+        }
+        assertThat(keys).hasSize(50);
+        verify(store, never()).delete(card.getCreatureKey());
+    }
+
+    @Test
     void aNewArtDropsTheCreatureCutFromTheOldOneButTheSameArtKeepsIt() {
         byte[] png = {(byte) 0x89, 'P', 'N', 'G', 0, 0, 0, 0, 0, 0, 0, 0};
         byte[] jpg = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0, 0, 0, 0, 0, 0, 0, 0, 1};
