@@ -17,6 +17,9 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.regex.Pattern;
 
 /**
@@ -122,11 +125,23 @@ public final class PublishedCards {
     }
 
     static String get(String url) throws IOException, InterruptedException {
-        try (HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(4)).followRedirects(HttpClient.Redirect.NORMAL).build()) {
-            HttpResponse<String> response = http.send(HttpRequest.newBuilder(URI.create(url)).timeout(TIMEOUT).build(),
-                    HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        return get(url, TIMEOUT);
+    }
+
+    /** The whole file within `timeout`: a request's own timeout ends with the headers, and a body cut halfway would hold the start. */
+    static String get(String url, Duration timeout) throws IOException, InterruptedException {
+        HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(4)).followRedirects(HttpClient.Redirect.NORMAL).build();
+        try {
+            HttpResponse<String> response = http.sendAsync(HttpRequest.newBuilder(URI.create(url)).build(),
+                    HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)).get(timeout.toMillis(), TimeUnit.MILLISECONDS);
             if (response.statusCode() != 200) throw new IOException(url + ": " + response.statusCode());
             return response.body();
+        } catch (TimeoutException e) {
+            throw new IOException(url + ": no llegó completo en " + timeout.toMillis() + " ms", e);
+        } catch (ExecutionException e) {
+            throw new IOException(url + ": " + e.getCause(), e);
+        } finally {
+            http.shutdownNow();
         }
     }
 }
