@@ -504,4 +504,50 @@ class E13NewCardsTest extends CardBatchSupport {
         assertThat(enemy.getMaterials()).extracting(CardSlot::getInstanceId).containsExactly("m3");
         assertThat(gems()).isEqualTo(before - 1);
     }
+
+    // ------------------------------------------------------------------ G10 Draghoul
+
+    private static CardSlot draghoul() {
+        CardSlot c = special(creature("dr", "Draghoul", 5, 4, "G", 10, "dragón", "bestia"), "evolution", 2);
+        c.setRequirement("criatura nivel 3.");
+        c.setInheritKeywords(new ArrayList<>(List.of("Letalidad 1")));
+        return c;
+    }
+
+    @Test
+    void draghoulEvolvesFromALevelThreeCreatureOnly() {
+        CardSlot three = onField(host, creature("n3", "Nivel Tres", 3, 3, "G", 6));
+        CardSlot two = onField(host, creature("n2", "Nivel Dos", 2, 2, "G", 4));
+        CardSlot four = onField(host, creature("n4", "Nivel Cuatro", 4, 4, "G", 8));
+        CardSlot draghoul = draghoul();
+        host.getHand().add(draghoul);
+        int before = gems();
+        assertThat(SpecialSummons.specialByPlayer(room, "host", "dr", "n2")).isNotNull();
+        assertThat(SpecialSummons.specialByPlayer(room, "host", "dr", "n4")).isNotNull();
+        assertThat(host.getHand()).contains(draghoul);
+        assertThat(SpecialSummons.specialByPlayer(room, "host", "dr", "n3")).isNull();
+        drain();
+        assertThat(host.getField()).contains(draghoul, two, four).doesNotContain(three);
+        assertThat(draghoul.getResources()).contains(three);
+        assertThat(gems()).isEqualTo(before - 2);
+    }
+
+    @Test
+    void draghoulGivesLetalidadOnlyAsAResource() {
+        // On the field it does not have it: 1 life
+        CardSlot draghoul = onField(host, draghoul());
+        assertThat(EffectEngine.keywords(draghoul)).doesNotContain("Letalidad 1");
+        assertThat(CombatRules.attackByPlayer(room, "host", "dr", null)).isNull();
+        drain();
+        assertThat(guest.getLifeStack()).hasSize(2);
+
+        // As a Recurso, its holder takes 2 lives
+        setUpTable();
+        CardSlot holder = onField(host, creature("ho", "Portador", 5, 5, "G", 12));
+        holder.getResources().add(draghoul());
+        assertThat(EffectEngine.keywords(holder)).contains("Letalidad 1");
+        assertThat(CombatRules.attackByPlayer(room, "host", "ho", null)).isNull();
+        drain();
+        assertThat(guest.getLifeStack()).hasSize(1);
+    }
 }

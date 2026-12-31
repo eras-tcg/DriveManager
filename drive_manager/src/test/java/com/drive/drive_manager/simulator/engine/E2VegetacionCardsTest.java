@@ -1,5 +1,8 @@
 package com.drive.drive_manager.simulator.engine;
 
+import com.drive.drive_manager.simulator.actions.TurnActions;
+import com.drive.drive_manager.simulator.engine.effects.model.Action;
+import com.drive.drive_manager.simulator.engine.effects.model.Selector;
 import com.drive.drive_manager.simulator.room.CardSlot;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -10,7 +13,7 @@ import static com.drive.drive_manager.simulator.engine.TestTable.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The [vegetación] cards of E2 as printed in production (2026-12-13): Florrión (its new text), Mastiliondre, Rosilión,
+ * The [vegetación] cards of E2: Florrión (its new text), Mastiliondre, Rosilión (its inherited effect of 2026-12-31), Verene,
  * Hydra Diente de León and Paraíso Escondido. One test (or more) per printed effect.
  */
 @Tag("cards")
@@ -179,33 +182,46 @@ class E2VegetacionCardsTest extends CardBatchSupport {
     }
 
     @Test
-    void rosilionAsAResourceIsNotOfferedWhenExhaustedToPayACost() {
-        // Guardia Legionario's cost exhausts its partner: to activate an effect, not by effect (designer ruling 2026-12-13)
-        CardSlot guardia = onField(host, creature("gl", "Guardia Legionario", 1, 1, 2, "R", "armada", "legionario"), BACK);
-        CardSlot partner = onField(host, creature("pa", "Compañero", 1, 1, 2, "G", "legionario"), BACK);
-        partner.getResources().add(creature("rs", "Rosilión", 2, 2, 4, "G", "vegetación"));
-        host.getHand().add(card("hf", "Descartable", 1, 1, "B"));
-        host.getTributeZone().add(creature("tg", "Verde En Tributos", 1, 1, 1, "G"));
-        host.getHand().add(creature("rd", "Roja", 3, 2, 5, "R"));
-        String script = Chain.activatable(room, "host").stream()
-                .filter(a -> "gl".equals(a.instanceId())).map(Chain.Activatable::scriptId).findFirst().orElseThrow();
-        assertThat(Chain.activateByPlayer(room, "host", "gl", script)).isNull();
-        answer("pa");
-        assertThat(partner.isTapped()).isTrue();
-        for (int i = 0; i < 10 && room.getPrompt() != null; i++) {
-            Prompt p = room.getPrompt();
-            assertThat(p.getValidIds()).doesNotContain("pa");
-            if (p.getValidIds().contains("rd")) answer("rd");
-            else Answers.answer(room, p.getPlayerId(), p.getId(), List.of(), List.of());
-        }
-        assertThat(host.getTributeZone()).extracting(CardSlot::getInstanceId).doesNotContain("hf");
-        assertThat(guardia.isTapped()).isTrue();
+    void rosilionAsAResourceGivesReactivarToAVegetation() {
+        CardSlot holder = onField(host, creature("ho", "Portador", 3, 3, 6, "G", "fauna", "vegetación"), BACK);
+        holder.getResources().add(creature("rs", "Rosilión", 2, 2, 4, "G", "vegetación"));
+        holder.setTapped(true);
+        EffectEngine.refreshContinuous(room);
+        assertThat(EffectEngine.keywords(holder)).contains("Reactivar");
+        // At the start of the opponent's turn, and again the next one: it does not run out
+        TurnActions.passTurn(room, "host");
+        assertThat(holder.isTapped()).isFalse();
+        settle();
+        TurnActions.passTurn(room, "guest");
+        settle();
+        holder.setTapped(true);
+        TurnActions.passTurn(room, "host");
+        assertThat(holder.isTapped()).isFalse();
     }
 
     @Test
-    void rosilionAsAResourceTributesAHandCardToTakeAGreenTributeWhenExhaustedByEffect() {
+    void rosilionAsAResourceGivesNothingToACardThatIsNotAVegetation() {
+        CardSlot holder = onField(host, creature("ho", "Portador", 3, 3, 6, "G", "fauna"), BACK);
+        holder.getResources().add(creature("rs", "Rosilión", 2, 2, 4, "G", "vegetación"));
+        holder.setTapped(true);
+        EffectEngine.refreshContinuous(room);
+        assertThat(EffectEngine.keywords(holder)).doesNotContain("Reactivar");
+        TurnActions.passTurn(room, "host");
+        assertThat(holder.isTapped()).isTrue();
+    }
+
+    @Test
+    void rosilionOnTheFieldHasNoReactivarItself() {
+        // It is an inherited effect: only the card that has Rosilión as a Recurso gets it
+        CardSlot rosilion = onField(host, creature("ro", "Rosilión", 2, 2, 4, "G", "vegetación"), BACK);
+        EffectEngine.refreshContinuous(room);
+        assertThat(EffectEngine.keywords(rosilion)).doesNotContain("Reactivar");
+    }
+
+    @Test
+    void rosilionAsAResourceNoLongerTriggersWhenItsHolderIsExhaustedByEffect() {
         CardSlot cylvaus = onField(host, withClasses(card("cy", "Cylvaus", 2, 2, "G"), "fauna"));
-        CardSlot holder = onField(host, creature("ho", "Portador", 1, 1, 2, "G"), BACK);
+        CardSlot holder = onField(host, creature("ho", "Portador", 1, 1, 2, "G", "vegetación"), BACK);
         holder.getResources().add(creature("rs", "Rosilión", 2, 2, 4, "G", "vegetación"));
         CardSlot fodder = card("hf", "Descartable", 1, 1, "R");
         host.getHand().add(fodder);
@@ -218,16 +234,314 @@ class E2VegetacionCardsTest extends CardBatchSupport {
         Req.program(evo);
         host.getHand().add(evo);
         // Cylvaus's payment exhausts the holder: by effect of a card
-        assertThat(SpecialSummons.specialByPlayer(room, "host", "ev", "cy")).isNull();
+        assertThat(SpecialSummons.specialByPlayer(room, "host", "ev", cylvaus.getInstanceId())).isNull();
         answer("ho");
         assertThat(holder.isTapped()).isTrue();
-        untilOffered(holder);
-        accept(holder);
-        answer("hf");
-        answer("tg");
+        // The text until 2026-12-31 was offered here
+        for (int i = 0; i < 20 && room.getPrompt() != null; i++) {
+            Prompt p = room.getPrompt();
+            assertThat(p.getValidIds()).doesNotContain("ho");
+            Answers.answer(room, p.getPlayerId(), p.getId(), List.of(), List.of());
+        }
+        assertThat(host.getHand()).contains(fodder);
+        assertThat(host.getTributeZone()).contains(green);
+    }
+
+    @Test
+    void exhaustedToPayAnEffectsCostIsNotExhaustedByEffect() {
+        // Guardia Legionario's cost exhausts its partner: to activate an effect, not by effect (designer ruling 2026-12-13)
+        CardEffects.register("agotable de prueba", new EffectScript("agotable-prueba:todos-los-turnos", EffectScript.Moment.ON_EVENT, false,
+                "Todos Los Turnos", "Si esta carta es agotada por efecto: puedes ganar 1 gema.", List.of(),
+                List.of(new EffectStep.Do(new Action.Gems(Amount.fixed(1)))),
+                new Condition.Happened("TAP", Condition.Side.ANY, Condition.Side.ANY, true, null, null, null, true, List.of(), null),
+                "field", false, EffectScript.Limit.NONE));
+        CardSlot guardia = onField(host, creature("gl", "Guardia Legionario", 1, 1, 2, "R", "armada", "legionario"), BACK);
+        CardSlot partner = onField(host, creature("pa", "Agotable De Prueba", 1, 1, 2, "G", "legionario"), BACK);
+        host.getHand().add(creature("rd", "Roja", 3, 2, 5, "R"));
+        String script = Chain.activatable(room, "host").stream()
+                .filter(a -> "gl".equals(a.instanceId())).map(Chain.Activatable::scriptId).findFirst().orElseThrow();
+        assertThat(Chain.activateByPlayer(room, "host", "gl", script)).isNull();
+        answer("pa");
+        assertThat(partner.isTapped()).isTrue();
+        for (int i = 0; i < 10 && room.getPrompt() != null; i++) {
+            Prompt p = room.getPrompt();
+            assertThat(p.getValidIds()).doesNotContain("pa");
+            if (p.getValidIds().contains("rd")) answer("rd");
+            else Answers.answer(room, p.getPlayerId(), p.getId(), List.of(), List.of());
+        }
+        assertThat(guardia.isTapped()).isTrue();
+    }
+
+    // ------------------------------------------------------------------ G15 Verene
+
+    private static CardSlot verene() {
+        CardSlot c = creature("ve", "Verene", 2, 3, 6, "G", "fauna", "vegetación");
+        c.setSpecialSummonKind("evolution");
+        c.setSpecialCost(1);
+        c.setRequirement("criatura nivel 2.");
+        return c;
+    }
+
+    private void structures(int count, String color) {
+        for (int i = 0; i < count; i++) onField(host, structure("s" + color + i, "Estructura " + color + i, 1, color), BACK);
+    }
+
+    /** Exhausted creatures "x0", "x1"… of the host. */
+    private void exhausted(int count) {
+        for (int i = 0; i < count; i++) onField(host, creature("x" + i, "Agotado " + i, 1, 1, 2, "R"), BACK).setTapped(true);
+    }
+
+    private boolean hasReactivar(CardSlot card) {
+        return EffectEngine.keywords(card).contains("Reactivar");
+    }
+
+    /** How many times Verene's effect was activated. */
+    private long vereneActivations() {
+        return room.getTimeline().stream()
+                .filter(e -> GameEvent.EFFECT_ACTIVATED.equals(e.getType()) && "verene:en-invocacion".equals(e.getData().get("scriptId"))).count();
+    }
+
+    @Test
+    void vereneWithFewerThanTwoGreenStructuresStillActivatesAndLosesTheGem() {
+        // Designer, 2026-12-31 (CAS-034): "por cada 2" holds with none too; that part does nothing and "Luego, …" goes on
+        for (int count = 0; count <= 1; count++) {
+            setUpTable();
+            structures(count, "G");
+            // Not Green, and Green but not a structure: they do not count
+            structures(3, "R");
+            onField(host, creature("gc", "Criatura Verde", 1, 1, 2, "G"), BACK);
+            // Nor the opponent's
+            onField(guest, structure("gs1", "Verde Rival", 1, "G"), BACK);
+            onField(guest, structure("gs2", "Verde Rival Dos", 1, "G"), BACK);
+            int before = gems();
+            summon(verene());
+            // Nothing to choose: nothing is asked
+            assertThat(room.getPrompt()).as(count + " estructuras Verdes").isNull();
+            assertThat(vereneActivations()).isEqualTo(1);
+            assertThat(host.getField()).noneMatch(this::hasReactivar);
+            assertThat(gems()).isEqualTo(before - 2 - 1);
+        }
+    }
+
+    @Test
+    void vereneWithoutGreenStructuresLosesNothingWithFiveExhaustedAllies() {
+        exhausted(5);
+        int before = gems();
+        summon(verene());
+        assertThat(room.getPrompt()).isNull();
+        assertThat(vereneActivations()).isEqualTo(1);
+        assertThat(host.getField()).noneMatch(this::hasReactivar);
+        assertThat(gems()).isEqualTo(before - 2);
+    }
+
+    @Test
+    void vereneActivatedWithTwoGreenStructuresAndResolvedWithOneStillLosesTheGem() {
+        structures(2, "G");
+        // Another mandatory effect of the same summon, chained after Verene's: it resolves first and takes one of the structures
+        CardEffects.register("recolector de prueba", new EffectScript("recolector-prueba:todos-los-turnos", EffectScript.Moment.ON_EVENT, true,
+                "Todos Los Turnos", "Si una criatura es invocada: tributa 1 de tus estructuras.", List.of(),
+                List.of(new EffectStep.Do(new Action.Move(Selector.yours("field", CardFilter.any().asStructure(), 1), "tributeZone", false, null, false))),
+                new Condition.Happened(GameEvent.NORMAL_SUMMON, Condition.Side.ANY, Condition.Side.ANY, false, null, null, null, false, List.of(), null),
+                "field", false, EffectScript.Limit.NONE));
+        onField(host, creature("rc", "Recolector De Prueba", 1, 1, 2, "R"), BACK);
+        int before = gems();
+        summon(verene());
+        // Both are mandatory: Verene's goes in first (Cadena 1)
+        assertThat(room.getPrompt().getValidIds()).containsExactlyInAnyOrder("ve", "rc");
+        answer("ve");
+        assertThat(vereneActivations()).isEqualTo(1);
+        assertThat(room.getPrompt().getValidIds()).containsExactlyInAnyOrder("sG0", "sG1");
+        answer("sG0");
+        assertThat(host.getField()).filteredOn(c -> "structure".equals(c.getCardType())).hasSize(1);
+        assertThat(room.getPrompt()).isNull();
+        assertThat(room.getChain()).isEmpty();
+        assertThat(host.getField()).noneMatch(this::hasReactivar);
+        assertThat(gems()).isEqualTo(before - 2 - 1);
+    }
+
+    @Test
+    void vereneWithNoAllyLeftToChooseWhenItResolvesStillLosesTheGem() {
+        structures(2, "G");
+        // Chained after Verene's, it returns her to the hand first: no ally is left to choose, and "Luego, …" does not depend on it (11.1.3)
+        CardEffects.register("devolvedor de prueba", new EffectScript("devolvedor-prueba:todos-los-turnos", EffectScript.Moment.ON_EVENT, true,
+                "Todos Los Turnos", "Si una criatura es invocada: sube a tu mano 1 de tus criaturas.", List.of(),
+                List.of(new EffectStep.Do(new Action.Move(Selector.yours("field", CardFilter.creatures(), 1), "hand", false, null, false))),
+                new Condition.Happened(GameEvent.NORMAL_SUMMON, Condition.Side.ANY, Condition.Side.ANY, false, null, null, null, false, List.of(), null),
+                "field", false, EffectScript.Limit.NONE));
+        onField(host, structure("dv", "Devolvedor De Prueba", 1, "R"), BACK);
+        CardSlot verene = verene();
+        int before = gems();
+        summon(verene);
+        answer("ve");
+        if (room.getPrompt() != null) answer("ve");
+        assertThat(host.getHand()).contains(verene);
+        assertThat(room.getPrompt()).isNull();
+        assertThat(room.getChain()).isEmpty();
+        assertThat(vereneActivations()).isEqualTo(1);
+        assertThat(gems()).isEqualTo(before - 2 - 1);
+    }
+
+    @Test
+    void vereneWithTwoOrThreeGreenStructuresGivesReactivarToOneAlly() {
+        for (int count = 2; count <= 3; count++) {
+            setUpTable();
+            structures(count, "G");
+            structures(1, "R");
+            CardSlot ally = onField(host, creature("al", "Aliado", 2, 2, 4, "R"), BACK);
+            onField(guest, enemy("en", 3));
+            CardSlot verene = verene();
+            summon(verene);
+            // Mandatory; any of your creatures, Verene too, never a structure nor an enemy
+            assertThat(room.getPrompt().getValidIds()).containsExactlyInAnyOrder("al", "ve");
+            assertThat(room.getPrompt().getMin()).isEqualTo(1);
+            assertThat(room.getPrompt().getMax()).isEqualTo(1);
+            answer("al");
+            settle();
+            assertThat(hasReactivar(ally)).isTrue();
+            assertThat(hasReactivar(verene)).isFalse();
+        }
+    }
+
+    @Test
+    void vereneWithFourGreenStructuresGivesReactivarToTwoAllies() {
+        structures(4, "G");
+        CardSlot a = onField(host, creature("a", "Aliado A", 2, 2, 4, "R"), BACK);
+        CardSlot b = onField(host, creature("b", "Aliado B", 2, 2, 4, "R"));
+        CardSlot verene = verene();
+        summon(verene);
+        // Twice, and the same ally may be chosen both times: one or two different allies
+        assertThat(room.getPrompt().getMin()).isEqualTo(1);
+        assertThat(room.getPrompt().getMax()).isEqualTo(2);
+        answer("a", "ve");
         settle();
-        assertThat(host.getTributeZone()).contains(fodder);
-        assertThat(host.getHand()).contains(green);
+        assertThat(hasReactivar(a)).isTrue();
+        assertThat(hasReactivar(verene)).isTrue();
+        assertThat(hasReactivar(b)).isFalse();
+    }
+
+    @Test
+    void vereneWithFourGreenStructuresMayChooseTheSameAllyTwice() {
+        structures(4, "G");
+        CardSlot ally = onField(host, creature("al", "Aliado", 2, 2, 4, "R"), BACK);
+        CardSlot verene = verene();
+        summon(verene);
+        answer("al");
+        settle();
+        assertThat(hasReactivar(ally)).isTrue();
+        assertThat(hasReactivar(verene)).isFalse();
+    }
+
+    @Test
+    void vereneGivesReactivarUntilTheEndOfTheOpponentsNextTurn() {
+        structures(2, "G");
+        CardSlot ally = onField(host, creature("al", "Aliado", 2, 2, 4, "R"), BACK);
+        CardSlot other = onField(host, creature("ot", "Otro", 2, 2, 4, "R"), BACK);
+        ally.setTapped(true);
+        other.setTapped(true);
+        summon(verene());
+        answer("al");
+        settle();
+        // Only at the start of the opponent's turn
+        assertThat(ally.isTapped()).isTrue();
+        TurnActions.passTurn(room, "host");
+        assertThat(ally.isTapped()).isFalse();
+        assertThat(other.isTapped()).isTrue();
+        settle();
+        // It lasts the whole opponent's turn, and ends with it
+        assertThat(hasReactivar(ally)).isTrue();
+        TurnActions.passTurn(room, "guest");
+        settle();
+        assertThat(hasReactivar(ally)).isFalse();
+        ally.setTapped(true);
+        TurnActions.passTurn(room, "host");
+        assertThat(ally.isTapped()).isTrue();
+    }
+
+    @Test
+    void vereneLosesAGemWithFewerThanFiveExhaustedAllies() {
+        for (int count = 4; count <= 6; count++) {
+            setUpTable();
+            structures(2, "G");
+            // Exhausted structures and enemies are not allies
+            host.getField().forEach(c -> c.setTapped(true));
+            onField(guest, enemy("en", 3)).setTapped(true);
+            exhausted(count);
+            int before = gems();
+            // Verene enters active: she is not one of the exhausted ones
+            summon(verene());
+            answer("x0");
+            settle();
+            assertThat(gems()).as(count + " aliados agotados").isEqualTo(before - 2 - (count < 5 ? 1 : 0));
+        }
+    }
+
+    @Test
+    void vereneCountsHerselfAmongTheExhaustedAllies() {
+        // "aliados" includes the creature whose effect it is (designer, 2026-12-31)
+        for (boolean tapped : new boolean[]{true, false}) {
+            setUpTable();
+            structures(2, "G");
+            exhausted(4);
+            CardSlot summoner = onField(host, creature("su", "Invocador", 2, 2, 4, "G"), BACK);
+            summoner.setTapped(tapped);
+            CardSlot verene = verene();
+            host.getHand().add(verene);
+            int before = gems();
+            assertThat(SpecialSummons.specialByPlayer(room, "host", "ve", "su")).isNull();
+            answer();
+            answer("x0");
+            settle();
+            // She has her summoner's state
+            assertThat(verene.isTapped()).isEqualTo(tapped);
+            assertThat(gems()).isEqualTo(before - 1 - (tapped ? 0 : 1));
+        }
+    }
+
+    @Test
+    void vereneLosesOnlyOneGemWithFourGreenStructures() {
+        structures(4, "G");
+        exhausted(2);
+        int before = gems();
+        summon(verene());
+        answer("x0", "x1");
+        settle();
+        // "Luego," comes once, after all the allies were chosen
+        assertThat(gems()).isEqualTo(before - 2 - 1);
+    }
+
+    @Test
+    void vereneLosesTheGemWithNoneLeft() {
+        structures(2, "G");
+        room.setSharedCounter(-2);
+        CardSlot verene = verene();
+        summon(verene);
+        assertThat(gems()).isZero();
+        answer("ve");
+        settle();
+        // The Contador moves to the opponent's side, as any other gem paid without having it
+        assertThat(gems()).isEqualTo(-1);
+        assertThat(hasReactivar(verene)).isTrue();
+    }
+
+    @Test
+    void vereneEvolvedFromRosilionUsesItsEffectAndHasReactivarFromIt() {
+        structures(2, "G");
+        exhausted(5);
+        CardSlot rosilion = onField(host, creature("ro", "Rosilión", 2, 2, 4, "G", "vegetación"), BACK);
+        CardSlot verene = verene();
+        host.getHand().add(verene);
+        int before = gems();
+        assertThat(SpecialSummons.specialByPlayer(room, "host", "ve", "ro")).isNull();
+        // The move up of a special summon, first: declined
+        assertThat(room.getPrompt().getInstruction()).containsIgnoringCase("línea frontal");
+        answer();
+        assertThat(room.getPrompt().getValidIds()).containsExactlyInAnyOrder("x0", "x1", "x2", "x3", "x4", "ve");
+        answer("x0");
+        settle();
+        assertThat(gems()).isEqualTo(before - 1);
+        assertThat(verene.getResources()).contains(rosilion);
+        // Not chosen, but Verene is [vegetación]: what Rosilión gives as a Recurso
+        assertThat(hasReactivar(verene)).isTrue();
     }
 
     // ------------------------------------------------------------------ G22 Hydra Diente de León
