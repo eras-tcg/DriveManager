@@ -115,6 +115,25 @@ class PublishedCardsTest {
     }
 
     @Test
+    void aFileThatStopsHalfwayDoesNotHoldTheStart() throws IOException {
+        HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        server.createContext("/", exchange -> {
+            exchange.sendResponseHeaders(200, 0);
+            exchange.getResponseBody().write('{');
+            exchange.getResponseBody().flush();
+        });
+        server.start();
+        try {
+            String url = "http://127.0.0.1:" + server.getAddress().getPort() + "/current.json";
+            org.junit.jupiter.api.Assertions.assertTimeoutPreemptively(java.time.Duration.ofSeconds(10), () ->
+                    org.junit.jupiter.api.Assertions.assertThrows(IOException.class,
+                            () -> PublishedCards.get(url, java.time.Duration.ofMillis(300))));
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
     void aLocalBuildNeverLooks() {
         publish(200, ENGINE, NEW, PublishedCards.sha256(NEW));
         assertThat(choose(0).published()).isFalse();
