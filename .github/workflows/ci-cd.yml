@@ -4,6 +4,7 @@
 #   PR to main          -> the image only (candidate for its exact code, tag candidate-<git tree>)
 #   push to main        -> the PR's image is promoted (or built if there is none) and deployed to production at once
 #                          (approval); tests and engine run alongside the deploy and only report
+#                          With only cards (and their tests) nothing is deployed: publish-cards.yml publishes them
 #   push to develop     -> image, tests and engine (develop is optional: PRs go straight to main)
 #                          With the game apart (repository variable GAME_SPLIT=true), only the copies the change concerns
 #                          (.github/scripts/deploy-scope.sh), each with its own approval; the same image runs both
@@ -41,6 +42,27 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Push to main: only cards (published, no deploy), or something the server ships
+  changes:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      cards_only: ${{ steps.kind.outputs.cards_only }}
+      publish: ${{ steps.kind.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: kind
+        run: node card-data/card-data.mjs kind "${{ github.event.before }}" "${{ github.sha }}"
+
+  publish-cards:
+    needs: changes
+    if: ${{ needs.changes.outputs.publish == 'true' }}
+    uses: ./.github/workflows/publish-cards.yml
+    secrets: inherit
+
   # Push to main: was this exact code (its git tree) already built in its PR?
   tested:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -161,7 +183,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: tree
-        run: echo "tree=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "tree=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
+          echo "time=$(git show -s --format=%ct HEAD)" >> "$GITHUB_OUTPUT"
       - uses: docker/setup-buildx-action@v3
       - name: Login to GHCR
         if: env.PUBLISH == 'true'
@@ -176,6 +200,7 @@ jobs:
           # The repository root: the image builds the game's engine (eras-engine) before the server
           context: .
           file: drive_manager/Dockerfile
+          build-args: CARDS_NUMBER=${{ steps.tree.outputs.time }}
           push: ${{ env.PUBLISH == 'true' }}
           tags: |
             ghcr.io/eras-tcg/drive-manager:${{ github.sha }}
@@ -222,8 +247,8 @@ jobs:
           git diff --name-only "$BEFORE" HEAD | .github/scripts/deploy-scope.sh | tee -a "$GITHUB_OUTPUT"
 
   deploy-production:
-    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && (needs.promote.result == 'success' || needs.build.result == 'success') && (vars.GAME_SPLIT != 'true' || needs.scope.outputs.platform == 'true') }}
-    needs: [promote, build, scope]
+    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.cards_only != 'true' && (needs.promote.result == 'success' || needs.build.result == 'success') && (vars.GAME_SPLIT != 'true' || needs.scope.outputs.platform == 'true') }}
+    needs: [changes, promote, build, scope]
     permissions:
       contents: read
       packages: read
@@ -236,8 +261,8 @@ jobs:
 
   # After the platform when both change: the platform is what turns the game on
   deploy-game:
-    if: ${{ !cancelled() && vars.GAME_SPLIT == 'true' && needs.scope.outputs.game == 'true' && (needs.promote.result == 'success' || needs.build.result == 'success') && needs.deploy-production.result != 'failure' }}
-    needs: [promote, build, scope, deploy-production]
+    if: ${{ !cancelled() && vars.GAME_SPLIT == 'true' && needs.scope.outputs.game == 'true' && needs.changes.outputs.cards_only != 'true' && (needs.promote.result == 'success' || needs.build.result == 'success') && needs.deploy-production.result != 'failure' }}
+    needs: [changes, promote, build, scope, deploy-production]
     permissions:
       contents: read
       packages: read

@@ -74,77 +74,22 @@
       "limit": "ONCE_PER_TURN_BETWEEN_COPIES"
     }
   ],
-  "inherited": [
+  "inheritedContinuous": [
     {
-      "id": "rosilion:hereda-todos-los-turnos",
-      "moment": "ON_EVENT",
       "label": "Todos Los Turnos",
-      "text": "Heredado de Rosilión: si esta carta es agotada por efecto: puedes tributar 1 carta de tu mano para tomar 1 carta Verde de tus tributos.",
-      "steps": [
-        {
-          "type": "IfPossible"
-        },
-        {
-          "type": "Do",
-          "action": {
-            "type": "Move",
-            "cards": {
-              "zones": "hand",
-              "owner": "YOU",
-              "filter": {},
-              "min": {
-                "type": "Fixed",
-                "value": 1
-              },
-              "max": {
-                "type": "Fixed",
-                "value": 1
-              },
-              "self": "ANY",
-              "mode": "CHOOSE"
-            },
-            "to": "tributeZone",
-            "required": true
-          }
-        },
-        {
-          "type": "Do",
-          "action": {
-            "type": "Move",
-            "cards": {
-              "zones": "tributeZone",
-              "owner": "YOU",
-              "filter": {
-                "colors": [
-                  "G"
-                ]
-              },
-              "min": {
-                "type": "Fixed",
-                "value": 1
-              },
-              "max": {
-                "type": "Fixed",
-                "value": 1
-              },
-              "self": "ANY",
-              "mode": "CHOOSE"
-            },
-            "to": "hand",
-            "required": true
-          }
-        }
-      ],
+      "text": "Heredado de Rosilión: esta carta [vegetación] tiene Reactivar.",
       "condition": {
-        "type": "Happened",
-        "eventType": "TAP",
-        "actor": "ANY",
-        "owner": "ANY",
-        "thisCard": true,
-        "byEffect": true
+        "type": "ThisMatches",
+        "filter": {
+          "classes": [
+            "vegetación"
+          ]
+        }
       },
-      "sourceZone": "field",
-      "limit": "NONE"
+      "keywords": [
+        "Reactivar"
+      ],
+      "zone": "field"
     }
   ],
   "requirement": {

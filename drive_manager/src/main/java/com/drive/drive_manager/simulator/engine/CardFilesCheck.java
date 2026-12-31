@@ -17,6 +17,8 @@ class CardFilesCheck implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        log.info("Cartas programadas cargadas: {}", CardEffects.definitions().size());
+        PublishedCards.Cards cards = PublishedCards.inUse();
+        log.info("Cartas programadas cargadas: {} (versión {}, {}, {})", CardEffects.definitions().size(), cards.number(), cards.id(),
+                cards.published() ? "publicadas" : "de la imagen");
     }
 }

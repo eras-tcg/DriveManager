@@ -238,6 +238,36 @@ class OfflineGamesTest {
     }
 
     @Test
+    void aGameWithNewerCardsWaitsAndOneWithOlderCardsIsPlayedWithTheseOnes() {
+        games.cardsInUse = () -> new OfflineGame.CardsVersion(200, "aaaaaaaaaaaaaaaa");
+        OfflineGame game = st1Game().game();
+        // Newer than the server's: later, and nothing is kept against it
+        OfflineGames.Outcome newer = games.submit(ALICE, withCardsVersion(game, 300, "bbbbbbbbbbbbbbbb"));
+        assertThat(newer.status()).isEqualTo(OfflineGames.RETRY);
+        assertThat(newer.reason()).isEqualTo("newer-cards");
+        assertThat(store.verdicts).isEmpty();
+        // Older ones that end differently here: refused, saying why
+        OfflineGame.Claim c = game.result();
+        OfflineGame changed = withClaim(game, new OfflineGame.Claim(c.gameNumber(), c.winnerId(), c.endReason(), c.turns(), "0000000000000000"));
+        OfflineGames.Outcome older = games.submit(ALICE, withCardsVersion(withId(changed, "00000000-0000-0000-0000-00000000c4a6"), 100, "bbbbbbbbbbbbbbbb"));
+        assertThat(older.reason()).isEqualTo("cards-changed");
+        nothingCredited();
+        // Older ones whose cards in the game did not change: it counts
+        assertThat(games.submit(ALICE, withCardsVersion(game, 100, "bbbbbbbbbbbbbbbb")).status()).isEqualTo(OfflineGames.ACCEPTED);
+    }
+
+    @Test
+    void theSameCardsUnderAGreaterNumberDoNotWait() {
+        // A version published again (a way back) has another number and the same cards
+        games.cardsInUse = () -> new OfflineGame.CardsVersion(200, "aaaaaaaaaaaaaaaa");
+        assertThat(games.submit(ALICE, withCardsVersion(st1Game().game(), 300, "aaaaaaaaaaaaaaaa")).status()).isEqualTo(OfflineGames.ACCEPTED);
+        // A local server has no number: it never makes a game wait
+        games = service(rules(40, 120_000), new Store());
+        games.cardsInUse = () -> new OfflineGame.CardsVersion(0, "aaaaaaaaaaaaaaaa");
+        assertThat(games.submit(ALICE, withCardsVersion(st1Game().game(), 300, "bbbbbbbbbbbbbbbb")).status()).isEqualTo(OfflineGames.ACCEPTED);
+    }
+
+    @Test
     void aTamperedActionListIsRejected() {
         OfflineGame game = st1Game().game();
         // One of the player's moves taken out of the middle of the game: the replay is another game
@@ -451,6 +481,11 @@ class OfflineGamesTest {
             List<?> editions = inv.getArgument(0);
             return metas.stream().filter(m -> editions.contains(m.getEdition())).toList();
         });
+    }
+
+    private static OfflineGame withCardsVersion(OfflineGame g, long number, String id) {
+        return new OfflineGame(g.id(), g.engineBuild(), g.seed(), g.botLevel(), g.startedAt(), g.endedAt(), g.decks(), g.actions(), g.result(),
+                new OfflineGame.CardsVersion(number, id));
     }
 
     private static OfflineGame withId(OfflineGame g, String id) {

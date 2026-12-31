@@ -1,14 +1,14 @@
 package com.drive.drive_manager.simulator.replay;
 
 import com.drive.drive_manager.simulator.bot.BotRooms;
+import com.drive.drive_manager.simulator.engine.PublishedCards;
+import com.drive.drive_manager.simulator.engine.cards.CardBundle;
 import com.drive.drive_manager.simulator.rank.RankService;
 import org.bson.Document;
 import org.bson.types.Binary;
 import org.bson.types.ObjectId;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.core.io.Resource;
-import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.index.Index;
@@ -22,10 +22,10 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.HexFormat;
@@ -286,19 +286,18 @@ public class MatchHistory {
         }
     }
 
-    /** The cards' JSON files summed up, in a stable order. */
+    /** The files of the cards in use summed up, in a stable order: published cards change it as the image's do. */
     static String rulesVersion() {
+        return rulesVersion(PublishedCards.inUse().bundle());
+    }
+
+    static String rulesVersion(String bundle) {
         try {
-            Resource[] files = new PathMatchingResourcePatternResolver().getResources("classpath*:cards/**/*.json");
-            Arrays.sort(files, Comparator.comparing(f -> String.valueOf(f.getFilename())));
             MessageDigest sum = MessageDigest.getInstance("SHA-256");
-            for (Resource f : files) {
-                try (InputStream in = f.getInputStream()) {
-                    sum.update(in.readAllBytes());
-                }
-            }
+            CardBundle.files(bundle).stream().sorted(Comparator.comparing(CardBundle.File::getName))
+                    .forEach(f -> sum.update(f.getText().getBytes(StandardCharsets.UTF_8)));
             return HexFormat.of().formatHex(sum.digest()).substring(0, 16);
-        } catch (IOException | java.security.NoSuchAlgorithmException e) {
+        } catch (java.security.NoSuchAlgorithmException e) {
             return "unknown";
         }
     }

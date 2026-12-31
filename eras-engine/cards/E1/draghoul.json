@@ -1,0 +1,8 @@
+{
+  "name": "draghoul",
+  "requirement": {
+    "summoner": {
+      "level": 3
+    }
+  }
+}
