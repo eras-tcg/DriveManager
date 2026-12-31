@@ -19,9 +19,19 @@ import java.util.Map;
  * @param decks       every deck the actions chose (SET_DECK), by id: its card ids, one per copy, in the deck's order
  * @param actions     the player's actions, as the board sent them, with the bot's moves after each
  * @param result      what the site saw at the end
+ * @param cards       the cards it was played with (null: a site from before they were published apart)
  */
 public record OfflineGame(String id, String engineBuild, String seed, String botLevel, Long startedAt, Long endedAt,
-                          Map<String, List<String>> decks, List<Step> actions, Claim result) {
+                          Map<String, List<String>> decks, List<Step> actions, Claim result, CardsVersion cards) {
+
+    public OfflineGame(String id, String engineBuild, String seed, String botLevel, Long startedAt, Long endedAt,
+                       Map<String, List<String>> decks, List<Step> actions, Claim result) {
+        this(id, engineBuild, seed, botLevel, startedAt, endedAt, decks, actions, result, null);
+    }
+
+    /** Which programmed cards: their number (the greater, the later) and id (PublishedCards). */
+    public record CardsVersion(long number, String id) {
+    }
 
     /** One action of the player (the body the board publishes) and the bot's moves after it, before the next action. */
     public record Step(String body, int botMoves) {

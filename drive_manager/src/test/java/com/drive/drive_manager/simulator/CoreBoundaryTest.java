@@ -37,6 +37,7 @@ class CoreBoundaryTest {
             "bot/ValueModelFiles.java",   // the bot's model read and saved with Jackson
             "bot/ServerBotResourceSource.java", // the bot's resources from the class path, offered to the core
             "engine/CardFiles.java",      // the card bundle read from the engine's jar (the common CardReader reads it)
+            "engine/PublishedCards.java", // the published cards, read from the site
             "engine/CardFilesCheck.java", // the server's start-up check of the card files
             "engine/ServerCardSource.java"); // the card files offered to the core (CardSource)
     /** The core's files in other packages. */
@@ -53,7 +54,7 @@ class CoreBoundaryTest {
             + "|com\\.drive\\.drive_manager\\.(dto|service|repository|model|config|controller)\\."
             + "|com\\.drive\\.drive_manager\\.simulator\\.(mission|replay\\.Match(History|Controller|Recorder|Replay)|room\\.("
             + "RoomService|RoomMessages|RoomDecks|DeckLoader|CardMeta|RoomRegistry|RoomMembership|GameController|RoomRestController"
-            + "|GameDisconnectListener|TestTimeline)|bot\\.(BotRooms|ValueModelFiles)|engine\\.(CardFiles|EffectJson))\\b)");
+            + "|GameDisconnectListener|TestTimeline)|bot\\.(BotRooms|ValueModelFiles)|engine\\.(CardFiles|PublishedCards|EffectJson))\\b)");
     /** Reflection without an import. */
     private static final Pattern REFLECTION = Pattern.compile("\\b(getDeclaredFields?|getDeclaredMethods?|Class\\.forName|getPermittedSubclasses|setAccessible)\\(");
 

@@ -30,6 +30,7 @@ mvn test                                                          # todo el serv
 - **El motor debe dar lo mismo en la JVM y en JS.** `LocalMatchParityTest` exige que los mensajes de `LocalMatch` sean idénticos byte a byte a los del servidor, y `LocalMatchTest`/`SeededBotGameTest` corren en los dos. Usa `Platform.*` (expect/actual) para todo lo que dependa de la plataforma; `CoreBoundaryTest` prohíbe que el núcleo importe Spring, Jackson, reflexión o clases del servidor.
 - Las cartas viven en `eras-engine/cards/` (una sola copia). El paquete `card-bundle.json` se genera en el build.
 - Si cambias el motor, actualiza eras-web: en ese repo, `npm run engine:update` copia `eras-engine/build/dist/js/productionLibrary` a `vendor/eras-engine`.
+- **Cartas publicadas** (`card-data/`, workflow `publish-cards.yml`): un merge a `main` con solo cartas y sus tests no despliega; se publican en `https://www.erastcg.com/card-data` tras los tests y la aprobación. El servidor las toma al arrancar (`PublishedCards`) si son más nuevas que las de su imagen y del mismo motor (`eras/engine-id.txt`, resumen de `src/commonMain`). Volver atrás: el mismo workflow con el número de la versión. En local no se miran (`ERAS_CARDS_NUMBER` solo lo pone el CI).
 
 ## Tests inestables conocidos (no son regresiones)
 

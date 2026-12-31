@@ -1,6 +1,7 @@
 package com.drive.drive_manager.simulator.offline;
 
 import com.drive.drive_manager.service.ProgressionRules;
+import com.drive.drive_manager.simulator.engine.PublishedCards;
 import com.drive.drive_manager.simulator.mission.MissionEvents;
 import com.drive.drive_manager.simulator.mission.MissionHooks;
 import com.drive.drive_manager.simulator.replay.MatchHistory;
@@ -42,6 +43,7 @@ import java.util.regex.Pattern;
  *   <li>the server is not overloaded by this player: games looked at today under {@code dailyReplays} (a generous guard
  *       against a client sending junk; over it the game is "retry", kept by the site and sent again, never lost). There
  *       is no cap on the games accepted: every honest game counts;</li>
+ *   <li>its cards are not newer than the server's (else "retry": the server takes them at its next start);</li>
  *   <li>every deck it chose is legal for the player, made from the server's data ({@link OfflineDecks});</li>
  *   <li>the engine on the server ({@link OfflineReplay}: LocalMatch on the JVM, the bot moved as the browser moved it)
  *       reaches the post-game with the claimed game number, winner, end, turns and digest, within {@code budgetMs};</li>
@@ -96,6 +98,8 @@ public class OfflineGames {
     private final ZoneId zone;
     private final Supplier<Instant> clock;
     private final Semaphore replays;
+    /** The cards this server runs (a test gives its own). */
+    Supplier<OfflineGame.CardsVersion> cardsInUse = () -> new OfflineGame.CardsVersion(PublishedCards.inUse().number(), PublishedCards.inUse().id());
 
     @Autowired
     public OfflineGames(OfflineDecks decks, OfflineGameStore store, ObjectProvider<MissionHooks> hooks,
@@ -153,6 +157,15 @@ public class OfflineGames {
         if (store.replayed(userId, today) >= rules.dailyReplays())
             return new Outcome(id, RETRY, "daily-replays", "Hoy ya revisamos muchas partidas tuyas: se enviará mañana", null);
 
+        // Played with cards this server does not have yet: it takes them at its next start
+        boolean otherCards = false;
+        if (game.cards() != null && game.cards().id() != null) {
+            OfflineGame.CardsVersion own = cardsInUse.get();
+            otherCards = !own.id().equals(game.cards().id());
+            if (otherCards && own.number() > 0 && game.cards().number() > own.number())
+                return new Outcome(id, RETRY, "newer-cards", "La partida usó cartas que el servidor todavía no tiene: se enviará más tarde", null);
+        }
+
         // The decks, as the server has them
         ObjectNode specs = JSON.createObjectNode();
         for (Map.Entry<String, Boolean> chosen : chosenDecks(game).entrySet()) {
@@ -190,9 +203,11 @@ public class OfflineGames {
         String mismatch = mismatch(replay, claim);
         if (mismatch != null) {
             log.info("Offline game {} of {} rejected: {}", id, userId, mismatch);
-            String reason = replay.failure() == OfflineReplay.Failure.BUDGET ? "budget" : "mismatch";
-            return keep(userId, game, now, reason, reason.equals("budget")
-                    ? "La partida es demasiado larga para revisarla" : "La partida no coincide al jugarla de nuevo en el servidor");
+            if (replay.failure() == OfflineReplay.Failure.BUDGET)
+                return keep(userId, game, now, "budget", "La partida es demasiado larga para revisarla");
+            if (otherCards)
+                return keep(userId, game, now, "cards-changed", "Las cartas cambiaron después de esta partida y ya no se puede revisar");
+            return keep(userId, game, now, "mismatch", "La partida no coincide al jugarla de nuevo en el servidor");
         }
 
         // Accepted: kept first (a game sent twice at once is counted once), then credited as the server credits its own
