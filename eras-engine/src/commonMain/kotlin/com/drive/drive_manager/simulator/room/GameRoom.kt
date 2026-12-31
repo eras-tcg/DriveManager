@@ -7,6 +7,7 @@ import com.drive.drive_manager.simulator.platform.Instant
 import com.drive.drive_manager.simulator.engine.frozenSetOf
 import com.drive.drive_manager.simulator.engine.GameRandom
 import com.drive.drive_manager.simulator.bot.BotCatalog
+import com.drive.drive_manager.simulator.engine.CardsInUse
 import com.drive.drive_manager.simulator.engine.Combat
 import com.drive.drive_manager.simulator.engine.FieldGrant
 import com.drive.drive_manager.simulator.engine.GameEvent
@@ -189,6 +190,10 @@ class GameRoom {
      */
     @Transient
     var strengthLeft: MutableMap<String, Int> = HashMap()
+
+    /** The programmed cards the room plays with ([CardSets]), or null for the latest: not part of the state; copied with the room. */
+    @Transient
+    var cards: CardsInUse? = null
 
     /** How the game in course started (its seed, seats and decks), to record and play it again (MatchRecorder). */
     var startSetup: MatchSetup? = null

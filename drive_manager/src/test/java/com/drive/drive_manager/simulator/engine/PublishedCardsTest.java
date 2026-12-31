@@ -43,11 +43,11 @@ class PublishedCardsTest {
     }
 
     private PublishedCards.Cards choose(long ownNumber) {
-        return PublishedCards.choose(OWN, ENGINE, ownNumber, SITE, url -> {
+        return PublishedCards.choose(OWN, ownNumber, new PublishedCards.Source(ENGINE, SITE, url -> {
             asked.add(url);
             if (!site.containsKey(url)) throw new IOException("404");
             return site.get(url);
-        });
+        }));
     }
 
     private static List<String> names(PublishedCards.Cards cards) {
@@ -104,11 +104,11 @@ class PublishedCardsTest {
         server.start();
         try {
             String url = "http://127.0.0.1:" + server.getAddress().getPort() + "/card-data";
-            PublishedCards.Cards cards = PublishedCards.choose(OWN, ENGINE, 100, url, PublishedCards::get);
+            PublishedCards.Cards cards = PublishedCards.choose(OWN, 100, new PublishedCards.Source(ENGINE, url, PublishedCards::get));
             assertThat(cards.published()).isTrue();
             assertThat(cards.definitions()).hasSameSizeAs(CardFiles.load());
             site.clear();
-            assertThat(PublishedCards.choose(OWN, ENGINE, 100, url, PublishedCards::get).published()).isFalse();
+            assertThat(PublishedCards.choose(OWN, 100, new PublishedCards.Source(ENGINE, url, PublishedCards::get)).published()).isFalse();
         } finally {
             server.stop(0);
         }

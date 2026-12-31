@@ -49,6 +49,7 @@ public final class SimulatorJson {
         @JsonIgnore Object searchHope;
         @JsonIgnore Object strengthLeft;
         @JsonIgnore Object startSetup;
+        @JsonIgnore Object cards;
     }
 
     /**

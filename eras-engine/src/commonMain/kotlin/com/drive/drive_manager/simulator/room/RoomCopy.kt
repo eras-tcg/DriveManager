@@ -3,6 +3,7 @@ package com.drive.drive_manager.simulator.room
 import kotlin.jvm.JvmStatic
 import com.drive.drive_manager.simulator.platform.Platform
 import com.drive.drive_manager.simulator.engine.GameRandom
+import com.drive.drive_manager.simulator.engine.CardsInUse
 import com.drive.drive_manager.simulator.engine.Combat
 import com.drive.drive_manager.simulator.engine.PendingEffect
 import com.drive.drive_manager.simulator.engine.Prompt
@@ -72,6 +73,9 @@ class RoomCopy private constructor(
             target.searchHope = c.searchHope
             target.strengthLeft = c.strengthLeft
             target.startSetup = c.startSetup
+            // In place: the thread playing the room looks them up through it
+            val cards = c.cards
+            target.cards = if (cards == null) null else target.cards?.also { it.set = cards.set } ?: cards
         }
 
         @Suppress("UNCHECKED_CAST")
@@ -153,6 +157,7 @@ class RoomCopy private constructor(
         c.searchHope = o.searchHope
         c.strengthLeft = HashMap(o.strengthLeft)
         c.startSetup = o.startSetup
+        c.cards = o.cards?.let { CardsInUse(it.set) }
         return c
     }
 

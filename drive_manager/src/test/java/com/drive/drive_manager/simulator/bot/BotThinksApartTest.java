@@ -1,5 +1,7 @@
 package com.drive.drive_manager.simulator.bot;
 
+import com.drive.drive_manager.simulator.engine.CardSet;
+import com.drive.drive_manager.simulator.engine.CardSets;
 import com.drive.drive_manager.simulator.room.GameAction;
 import com.drive.drive_manager.simulator.room.GameRoom;
 import com.drive.drive_manager.simulator.room.RoomOptions;
@@ -65,5 +67,50 @@ class BotThinksApartTest {
         long ms = (System.nanoTime() - start) / 1_000_000;
         assertThat(room.isPaused()).isTrue();
         assertThat(ms).as("ms the owner waited").isLessThan(500);
+    }
+
+    /** A bot that notes which cards the engine looks up while it thinks. */
+    static final class NotingBot extends BotPlayer {
+        final java.util.Set<CardSet> used = java.util.concurrent.ConcurrentHashMap.newKeySet();
+        final CountDownLatch thought = new CountDownLatch(1);
+
+        @Override
+        public long pause(GameRoom room, String me) {
+            used.add(CardSets.current());
+            return 0;
+        }
+
+        @Override
+        public GameAction next(GameRoom room, String me) {
+            used.add(CardSets.current());
+            thought.countDown();
+            return null;
+        }
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void onItsThreadsTheBotThinksWithTheRoomsCards() throws Exception {
+        RoomService service = new RoomService();
+        GameRoom room = service.createRoom("owner", RoomOptions.TEST);
+        String id = room.getRoomId();
+        service.applyAction(id, "owner", BotPlayer.action("JOIN_ROOM", Map.of("username", "Ana")), false);
+        int[] ids = {0};
+        BotMatch.seat(room.getPlayer("owner"), "st1", ids);
+        BotMatch.seat(room.getPlayer(RoomService.EDITOR_RIVAL), "st3", ids);
+        service.applyAction(id, "owner", BotPlayer.action("SET_READY", Map.of("ready", true)), false);
+        service.applyAction(id, "owner", BotPlayer.action("SET_EDITOR_BOT", Map.of("on", true)), false);
+        Object botRooms = ReflectionTestUtils.getField(service, "botRooms");
+        NotingBot noting = new NotingBot();
+        ((Map<String, BotPlayer>) ReflectionTestUtils.getField(botRooms, "bots")).put(id, noting);
+        CardSet before = CardSets.latest();
+        try {
+            CardSets.take(new CardSet(java.util.List.of()));
+            service.applyAndBroadcast(id, "owner", BotPlayer.action("SET_SKIP_OPTIONAL", Map.of("skip", true)), false, false);
+            assertThat(noting.thought.await(5, TimeUnit.SECONDS)).isTrue();
+        } finally {
+            CardSets.take(before);
+        }
+        assertThat(noting.used).containsExactly(before);
     }
 }

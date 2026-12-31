@@ -71,7 +71,7 @@ export function summaryOf(version, changes, first) {
     ...(first
       ? ['Es la primera publicación: no hay una anterior con la que comparar.', '']
       : [...list('Nuevas', changes.added), ...list('Cambiadas', changes.changed), ...list('Quitadas', changes.removed)]),
-    'El servidor las toma la próxima vez que se encienda; la web y las apps, al preparar una partida sin conexión.',
+    'El servidor las toma en un par de minutos, sin reiniciarse: las partidas en curso siguen con las suyas. La web y las apps, al preparar una partida sin conexión.',
     '',
   ].join('\n');
 }

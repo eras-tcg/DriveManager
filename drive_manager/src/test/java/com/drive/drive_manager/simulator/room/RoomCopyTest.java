@@ -4,6 +4,7 @@ import com.drive.drive_manager.simulator.engine.GameRandom;
 import com.drive.drive_manager.simulator.bot.BotMatch;
 import com.drive.drive_manager.simulator.bot.BotPlayer;
 import com.drive.drive_manager.simulator.bot.HeuristicBot;
+import com.drive.drive_manager.simulator.engine.CardSet;
 import com.drive.drive_manager.simulator.engine.Combat;
 import com.drive.drive_manager.simulator.engine.GameEvent;
 import com.drive.drive_manager.simulator.engine.PendingEffect;
@@ -42,7 +43,7 @@ class RoomCopyTest {
                     + "sharedCounter createdAt firstChoice emptySince starterSelections mulliganReady manualPlayers adminPlayers "
                     + "postGameChoices eventLog timeline eventSeq chain prompt triggerQueue pendingEvents idSeq pendingRemovals "
                     + "pendingAscension removalDecided combat fieldGrants usedThisTurn firstPlayerId firstTurn starterAdvantageUserId "
-                    + "endTurnPending startPhasePending winnerId endReason random headless searchHope strengthLeft startSetup",
+                    + "endTurnPending startPhasePending winnerId endReason random headless searchHope strengthLeft startSetup cards",
             PlayerState.class, "userId username avatar playmat cardBack connected disconnectedAt deckId deckName deckImage starterCardId ready skipOptional autoOptional "
                     + "resourceCount turnsStarted hand deck originalDeck lifeStack tributeZone discardPile field starterAside formations frontSeen formationEntries",
             CardSlot.class, "instanceId cardId imageUrl faceDown tapped x y cardName cardType strength specialSummonKind starter "
@@ -143,7 +144,7 @@ class RoomCopyTest {
     private static boolean shared(Object o) {
         return o instanceof String || o instanceof Number || o instanceof Boolean || o instanceof Character || o instanceof Enum<?>
                 || o instanceof Temporal || o instanceof Record || o instanceof Class<?> || o instanceof GameEvent
-                || o instanceof GameLogEntry;
+                || o instanceof GameLogEntry || o instanceof CardSet;
     }
 
     /** {@code a} and {@code b} hold the same values, with the same objects shared the same way. */

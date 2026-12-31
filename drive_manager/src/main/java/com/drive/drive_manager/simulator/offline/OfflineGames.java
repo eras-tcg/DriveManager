@@ -3,7 +3,8 @@ package com.drive.drive_manager.simulator.offline;
 import com.drive.drive_manager.role.OnRole;
 import com.drive.drive_manager.role.ServerRole;
 import com.drive.drive_manager.service.ProgressionRules;
-import com.drive.drive_manager.simulator.engine.PublishedCards;
+import com.drive.drive_manager.simulator.engine.CardSets;
+import com.drive.drive_manager.simulator.engine.CardVersions;
 import com.drive.drive_manager.simulator.mission.MissionEvents;
 import com.drive.drive_manager.simulator.mission.MissionHooks;
 import com.drive.drive_manager.simulator.replay.MatchHistory;
@@ -101,8 +102,8 @@ public class OfflineGames {
     private final ZoneId zone;
     private final Supplier<Instant> clock;
     private final Semaphore replays;
-    /** The cards this server runs (a test gives its own). */
-    Supplier<OfflineGame.CardsVersion> cardsInUse = () -> new OfflineGame.CardsVersion(PublishedCards.inUse().number(), PublishedCards.inUse().id());
+    /** The programmed cards this server has (a test gives its own). */
+    CardVersions versions = CardVersions.process();
 
     @Autowired
     public OfflineGames(OfflineDecks decks, OfflineGameStore store, ObjectProvider<MissionHooks> hooks,
@@ -160,15 +161,28 @@ public class OfflineGames {
         if (store.replayed(userId, today) >= rules.dailyReplays())
             return new Outcome(id, RETRY, "daily-replays", "Hoy ya revisamos muchas partidas tuyas: se enviará mañana", null);
 
-        // Played with cards this server does not have yet: it takes them at its next start
-        boolean otherCards = false;
-        if (game.cards() != null && game.cards().id() != null) {
-            OfflineGame.CardsVersion own = cardsInUse.get();
-            otherCards = !own.id().equals(game.cards().id());
-            if (otherCards && own.number() > 0 && game.cards().number() > own.number())
+        // Played again with the cards it was played with, when they can be had (else the latest: often the same game)
+        CardVersions.Version cards = null;
+        OfflineGame.CardsVersion played = game.cards();
+        if (played != null && played.id() != null) {
+            try {
+                if (played.number() > versions.latest().number()) versions.refreshForGame();
+                cards = versions.of(played.number(), played.id());
+            } catch (CardVersions.NotNow e) {
+                return new Outcome(id, RETRY, "busy", "El servidor está ocupado: se enviará más tarde", null);
+            }
+            long latest = versions.latest().number();
+            if (cards == null && latest > 0 && played.number() > latest)
                 return new Outcome(id, RETRY, "newer-cards", "La partida usó cartas que el servidor todavía no tiene: se enviará más tarde", null);
         }
+        boolean otherCards = cards == null && played != null && played.id() != null;
+        return CardSets.with((cards == null ? versions.latest() : cards).cards(), () -> review(userId, game, now, started, ended, otherCards));
+    }
 
+    /** The game played again on the server, with the cards of this thread: kept and credited when it is as the site claims. */
+    private Outcome review(String userId, OfflineGame game, Instant now, Instant started, Instant ended, boolean otherCards) {
+        String id = game.id();
+        OfflineGame.Claim claim = game.result();
         // The decks, as the server has them
         ObjectNode specs = JSON.createObjectNode();
         for (Map.Entry<String, Boolean> chosen : chosenDecks(game).entrySet()) {
@@ -314,7 +328,7 @@ public class OfflineGames {
         if (history == null || room.getStartSetup() == null) return null;
         try {
             MatchRecorder.Match match = new MatchRecorder.Match("offline-" + id, room.getStartSetup(), List.of(), started, ended,
-                    room.getFirstPlayerId(), room.getWinnerId(), room.getEndReason(), turns, MatchReplay.fingerprint(room), room.getBotLevel());
+                    room.getFirstPlayerId(), room.getWinnerId(), room.getEndReason(), turns, MatchReplay.fingerprint(room), room.getBotLevel(), versions.of(room));
             return history.saveOffline(match, game.actions().size(), id, game.engineBuild());
         } catch (RuntimeException e) {
             log.warn("Could not keep the offline game {} in the history: {}", id, e.getMessage());

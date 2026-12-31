@@ -1,6 +1,7 @@
 package com.drive.drive_manager.simulator.bot
 
 import com.drive.drive_manager.simulator.actions.PreRoomActions
+import com.drive.drive_manager.simulator.engine.CardSets
 import com.drive.drive_manager.simulator.engine.frozenMapOf
 import com.drive.drive_manager.simulator.room.ActionType
 import com.drive.drive_manager.simulator.room.CardSlot
@@ -299,7 +300,10 @@ object RoomBots {
      * of moves ([BotPlayer.MAX_ATTEMPTS]) concedes, so a game never waits for it forever.
      */
     @JvmStatic
-    fun move(room: GameRoom, bot: BotPlayer, seat: String, play: (GameAction) -> GameStateUpdate?, send: (GameStateUpdate?) -> Unit): Move {
+    fun move(room: GameRoom, bot: BotPlayer, seat: String, play: (GameAction) -> GameStateUpdate?, send: (GameStateUpdate?) -> Unit): Move =
+        CardSets.inRoom(room) { moveWithItsCards(room, bot, seat, play, send) }
+
+    private fun moveWithItsCards(room: GameRoom, bot: BotPlayer, seat: String, play: (GameAction) -> GameStateUpdate?, send: (GameStateUpdate?) -> Unit): Move {
         // Sala de pruebas: the owner confirms for both sides and chooses after the game, so the bot only plays the game
         if (!mayMove(room)) return Move.NOTHING
         for (attempt in 0 until BotPlayer.MAX_ATTEMPTS) {

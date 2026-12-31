@@ -12,31 +12,21 @@ import com.drive.drive_manager.simulator.room.GameRoom
  */
 object GrantedEffects {
 
-    private val BY_MARKER: MutableMap<String, EffectScript> = HashMap()
+    private val granted: Map<String, EffectScript> get() = CardSets.current().granted
 
     /** The keyword a card carries while it has the ability: the printed text between «». */
     @JvmStatic
     fun marker(effect: EffectScript): String = "«" + effect.text + "»"
 
-    /** The effects a card's file grants (its steps and costs), so cards that gain them can run them. */
     @JvmStatic
-    fun register(scripts: List<EffectScript>) {
-        for (script in scripts) {
-            for (step in (script.cost ?: frozenListOf()) + (script.steps ?: frozenListOf())) {
-                if (step is EffectStep.GrantEffect && step.effect != null) BY_MARKER[marker(step.effect)] = step.effect
-            }
-        }
-    }
+    fun byMarker(keyword: String): EffectScript? = granted[keyword]
 
     @JvmStatic
-    fun byMarker(keyword: String): EffectScript? = BY_MARKER[keyword]
-
-    @JvmStatic
-    fun byId(id: String): EffectScript? = BY_MARKER.values.firstOrNull { it.id == id }
+    fun byId(id: String): EffectScript? = granted.values.firstOrNull { it.id == id }
 
     /** The granted abilities the card has now (their markers), to keep with its destruction ("En Destrucción" still triggers). */
     @JvmStatic
-    fun markersOf(card: CardSlot): List<String> = EffectEngine.keywords(card).filter { BY_MARKER.containsKey(it) }
+    fun markersOf(card: CardSlot): List<String> = EffectEngine.keywords(card).filter { granted.containsKey(it) }
 
     @JvmStatic
     fun grant(room: GameRoom, effect: PendingEffect, card: CardSlot, granted: EffectScript) {

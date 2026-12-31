@@ -1,5 +1,6 @@
 package com.drive.drive_manager.simulator.offline;
 
+import com.drive.drive_manager.simulator.engine.CardVersionsFixture;
 import com.drive.drive_manager.dto.Card;
 import com.drive.drive_manager.dto.DeckList;
 import com.drive.drive_manager.dto.DriveCard;
@@ -239,7 +240,7 @@ class OfflineGamesTest {
 
     @Test
     void aGameWithNewerCardsWaitsAndOneWithOlderCardsIsPlayedWithTheseOnes() {
-        games.cardsInUse = () -> new OfflineGame.CardsVersion(200, "aaaaaaaaaaaaaaaa");
+        games.versions = CardVersionsFixture.of(200, "aaaaaaaaaaaaaaaa");
         OfflineGame game = st1Game().game();
         // Newer than the server's: later, and nothing is kept against it
         OfflineGames.Outcome newer = games.submit(ALICE, withCardsVersion(game, 300, "bbbbbbbbbbbbbbbb"));
@@ -259,11 +260,11 @@ class OfflineGamesTest {
     @Test
     void theSameCardsUnderAGreaterNumberDoNotWait() {
         // A version published again (a way back) has another number and the same cards
-        games.cardsInUse = () -> new OfflineGame.CardsVersion(200, "aaaaaaaaaaaaaaaa");
+        games.versions = CardVersionsFixture.of(200, "aaaaaaaaaaaaaaaa");
         assertThat(games.submit(ALICE, withCardsVersion(st1Game().game(), 300, "aaaaaaaaaaaaaaaa")).status()).isEqualTo(OfflineGames.ACCEPTED);
         // A local server has no number: it never makes a game wait
         games = service(rules(40, 120_000), new Store());
-        games.cardsInUse = () -> new OfflineGame.CardsVersion(0, "aaaaaaaaaaaaaaaa");
+        games.versions = CardVersionsFixture.of(0, "aaaaaaaaaaaaaaaa");
         assertThat(games.submit(ALICE, withCardsVersion(st1Game().game(), 300, "bbbbbbbbbbbbbbbb")).status()).isEqualTo(OfflineGames.ACCEPTED);
     }
 

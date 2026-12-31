@@ -35,6 +35,8 @@ public class ProgrammedCards {
     private final ServerRole role;
     private volatile Map<String, String> kept;
     private volatile long keptAt;
+    /** The cards the last answer was about ({@link #changedTo}). */
+    private String told;
 
     public ProgrammedCards(DeckLoader decks, CardRepository cards, MongoTemplate mongo, Environment env) {
         this.decks = decks;
@@ -54,6 +56,14 @@ public class ProgrammedCards {
         kept = now;
         keptAt = System.currentTimeMillis();
         return now;
+    }
+
+    /** The engine runs those cards now: other than before, the answer is another one, at once. */
+    public synchronized void changedTo(String cardsId) {
+        if (cardsId.equals(told)) return;
+        decks.forgetUnprogrammed();
+        if (role == ServerRole.GAME) publish();
+        told = cardsId;
     }
 
     /** The game's answer, kept for when it is off. */

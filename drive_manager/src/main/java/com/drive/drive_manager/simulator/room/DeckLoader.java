@@ -165,6 +165,11 @@ public class DeckLoader {
         return DeckChoice.unprogrammedIn(slots);
     }
 
+    /** Other programmed cards: which ones are run in full is looked at again. */
+    public void forgetUnprogrammed() {
+        unprogrammed = null;
+    }
+
     /**
      * The cards whose metadata the engine does not run in full, by metadata id, with what is missing (as a card in
      * play shows it); read again after a minute.
@@ -185,6 +190,6 @@ public class DeckLoader {
         }
         unprogrammed = java.util.Collections.unmodifiableMap(pending);
         unprogrammedAt = System.currentTimeMillis();
-        return unprogrammed;
+        return java.util.Collections.unmodifiableMap(pending);
     }
 }

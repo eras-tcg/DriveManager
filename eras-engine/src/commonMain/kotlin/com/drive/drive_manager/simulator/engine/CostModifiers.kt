@@ -154,33 +154,27 @@ object CostModifiers {
     @JvmRecord
     data class Use(val modifier: CostModifier, val holder: CardSlot)
 
-    private val BY_NAME: MutableMap<String, MutableList<CostModifier>> = HashMap()
+    private val modifiers: Map<String, List<CostModifier>> get() = CardSets.current().costModifiers
 
-    init {
-        // The cards register their modifiers when CardEffects loads: load it before the first lookup
-        CardEffects.load()
-    }
-
+    /** Modifiers programmed by hand for that card name (tests). */
     @JvmStatic
-    fun register(cardName: String, vararg modifiers: CostModifier) {
-        BY_NAME.getOrPut(cardName.trim { it <= ' ' }.lowercase()) { ArrayList() }.addAll(frozenListOf(*modifiers))
-    }
+    fun register(cardName: String, vararg modifiers: CostModifier) = CardSets.current().modify(cardName, frozenListOf(*modifiers))
 
     /** The card's modifiers, by its name in lower case. */
     @JvmStatic
     fun of(name: String?): List<CostModifier> {
-        return BY_NAME.valueOr(name, frozenListOf())
+        return modifiers.valueOr(name, frozenListOf())
     }
 
     /** The names of the cards with modifiers. */
     @JvmStatic
     fun names(): Set<String> {
-        return BY_NAME.keys
+        return modifiers.keys
     }
 
     private fun of(card: CardSlot?): List<CostModifier> {
         if (card == null || card.cardName == null) return frozenListOf()
-        return BY_NAME.valueOr(CardEffects.nameOf(card.cardName), frozenListOf())
+        return modifiers.valueOr(CardEffects.nameOf(card.cardName), frozenListOf())
     }
 
     /**

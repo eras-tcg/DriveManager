@@ -8,6 +8,8 @@ import com.drive.drive_manager.service.PlaymatService;
 import com.drive.drive_manager.service.PreferencesService;
 import com.drive.drive_manager.simulator.bot.BotRooms;
 import com.drive.drive_manager.simulator.bot.RoomBots;
+import com.drive.drive_manager.simulator.engine.CardSet;
+import com.drive.drive_manager.simulator.engine.CardSets;
 import com.drive.drive_manager.simulator.engine.EffectEngine;
 import com.drive.drive_manager.simulator.engine.LinkWatch;
 import com.drive.drive_manager.simulator.mission.MissionHooks;
@@ -82,8 +84,10 @@ public class RoomService implements RoomHost {
         long now = System.currentTimeMillis();
         for (GameRoom room : registry.snapshot()) {
             synchronized (room) {
-                broadcast(room.getRoomId(), members.checkAbandoned(room, now));
-                broadcast(room.getRoomId(), members.checkOwner(room, now));
+                inRoom(room, () -> {
+                    broadcast(room.getRoomId(), members.checkAbandoned(room, now));
+                    broadcast(room.getRoomId(), members.checkOwner(room, now));
+                });
             }
         }
     }
@@ -102,8 +106,9 @@ public class RoomService implements RoomHost {
     public GameRoom createRoom(String ownerId, RoomOptions options) {
         pruneRooms();
         GameRoom room = RoomSetup.newRoom(ownerId, options.editor(), options.ranked());
+        RoomCards.open(room);
         registry.put(room);
-        if (options.bot() && !options.editor()) botRooms.seat(room);
+        if (options.bot() && !options.editor()) inRoom(room, () -> botRooms.seat(room));
         return room;
     }
 
@@ -125,10 +130,10 @@ public class RoomService implements RoomHost {
 
     private void pruneRooms() {
         // Its owner gone for good in the middle of a ranked game against the bot: lost, and kept as such
-        registry.prune(r -> {
+        registry.prune(r -> inRoom(r, () -> {
             RoomMembership.lostToTheBot(r);
             recorder.abandon(r, r.getHostId(), history);
-        });
+        }));
         Set<String> open = registry.ids();
         botRooms.keepOnly(open);
         recorder.keepOnly(open);
@@ -159,7 +164,7 @@ public class RoomService implements RoomHost {
             else lock.getManualPlayers().remove(userId);
             if (admin) lock.getAdminPlayers().add(userId);
             else lock.getAdminPlayers().remove(userId);
-            broadcast(roomId, linkByLink(lock, userId, action, () -> applyAction(roomId, userId, action, manual)));
+            inRoom(lock, () -> broadcast(roomId, linkByLink(lock, userId, action, () -> applyAction(roomId, userId, action, manual))));
         }
         botRooms.wake(roomId);
     }
@@ -175,6 +180,14 @@ public class RoomService implements RoomHost {
             broadcast(r.getRoomId(), GameStateUpdate.chainStep(r, event, actorId));
             return kotlin.Unit.INSTANCE;
         }, block::get);
+    }
+
+    /** Runs `block` with the programmed cards the room plays with ({@link CardSets}). */
+    private static void inRoom(GameRoom room, Runnable block) {
+        CardSets.inRoom(room, () -> {
+            block.run();
+            return null;
+        });
     }
 
     /** Each player gets their own view of the room (StateMask): nothing hidden from them leaves the server. */
@@ -193,7 +206,7 @@ public class RoomService implements RoomHost {
         GameRoom lock = registry.get(roomId);
         GameStateUpdate update;
         if (lock == null) update = apply(roomId, userId, action, manual);
-        else synchronized (lock) { update = apply(roomId, userId, action, manual); }
+        else synchronized (lock) { update = CardSets.inRoom(lock, () -> apply(roomId, userId, action, manual)); }
         // Errors go only to who caused them: tag them
         return RoomEngine.blamed(update, userId);
     }
@@ -206,6 +219,9 @@ public class RoomService implements RoomHost {
         RoomEngine.Applied who = engine.actor(room, userId, action);
         if (who.update() != null) return who.update();
         userId = who.actor();
+
+        // Cards published since: the pre-room takes them (and a ranked bot whose deck they do not run, another one)
+        if (RoomCards.inPreRoom(room, decks) && room.isRanked()) botRooms.nextRound(room, false);
 
         // What the action changes is counted for the players' missions and the activity log afterwards
         MissionHooks.Before before = MissionHooks.Before.of(room);
@@ -270,6 +286,8 @@ public class RoomService implements RoomHost {
 
     @Override
     public void nextRound(GameRoom room, boolean rematch) {
+        // Back to the pre-room, the next action takes the latest cards (inPreRoom)
+        if (rematch) RoomCards.forRematch(room, decks);
         botRooms.nextRound(room, rematch);
     }
 
@@ -280,7 +298,7 @@ public class RoomService implements RoomHost {
         registry.registerSession(sessionId, roomId, userId);
         GameRoom room = registry.get(roomId);
         if (room == null) return;
-        synchronized (room) { members.sessionOpened(room, userId); }
+        synchronized (room) { inRoom(room, () -> members.sessionOpened(room, userId)); }
     }
 
     /** Called from GameDisconnectListener when a STOMP session drops (browser closed, network lost). */
@@ -289,7 +307,7 @@ public class RoomService implements RoomHost {
         if (info == null) return;
         GameRoom room = registry.get(info[0]);
         if (room == null) return;
-        synchronized (room) { broadcast(room.getRoomId(), members.sessionDropped(room, info[1])); }
+        synchronized (room) { inRoom(room, () -> broadcast(room.getRoomId(), members.sessionDropped(room, info[1]))); }
     }
 
     // ------------------------------------------------------------------ Test rooms, replays and the bots' rooms
@@ -305,15 +323,15 @@ public class RoomService implements RoomHost {
             if (room.isEditor()) return null;
             GameStateUpdate update = members.toTestRoom(room, userId);
             if (update.getError() != null) return update.getError();
-            broadcast(roomId, update);
+            inRoom(room, () -> broadcast(roomId, update));
         }
         return null;
     }
 
-    /** A room to watch a kept game again, for its viewer (see ReplayRooms). */
-    public GameRoom openReplay(String viewerId, MatchSetup setup, List<MatchRecorder.Played> actions) {
+    /** A room to watch a kept game again, for its viewer (see ReplayRooms), played with those cards. */
+    public GameRoom openReplay(String viewerId, MatchSetup setup, List<MatchRecorder.Played> actions, CardSet cards) {
         pruneRooms();
-        GameRoom room = replays.open(viewerId, setup, actions);
+        GameRoom room = replays.open(viewerId, setup, actions, cards);
         registry.put(room);
         return room;
     }

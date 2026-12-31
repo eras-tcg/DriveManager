@@ -164,7 +164,7 @@ public class MatchReplayTest {
         GameRoom room = service.createRoom("host", RoomOptions.TEST);
         assertThat(room.isEditor()).isTrue();
         kept.save(new MatchRecorder.Match(room.getRoomId(), MatchSetup.of(room, 1), List.of(), java.time.Instant.now(),
-                java.time.Instant.now(), null, null, null, 0, "", null));
+                java.time.Instant.now(), null, null, null, 0, "", null, null));
         // The real history leaves them out (MatchHistory.save); the recorder never starts one for a test room either
         assertThat(service.recorder.actionsOf(room.getRoomId())).isNull();
     }

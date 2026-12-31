@@ -67,6 +67,19 @@ class ProgrammedCardsTest {
         verify(mongo, never()).save(any(), anyString());
     }
 
+    @Test
+    void newCardsAreToldAtOnceAndOnlyOnce() {
+        ProgrammedCards game = as("juego");
+        game.changedTo("one");
+        game.changedTo("one");
+        verify(decks).forgetUnprogrammed();
+        verify(mongo).save(any(), eq(ProgrammedCards.COLLECTION));
+        // The whole server asks its own engine: nothing to keep, only to look again
+        as("todo").changedTo("two");
+        verify(decks, org.mockito.Mockito.times(2)).forgetUnprogrammed();
+        verify(mongo).save(any(), eq(ProgrammedCards.COLLECTION));
+    }
+
     private ProgrammedCards as(String role) {
         return new ProgrammedCards(decks, cards, mongo, new MockEnvironment().withProperty("eras.role", role));
     }
