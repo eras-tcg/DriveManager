@@ -107,9 +107,10 @@ object CardSets {
 
     /** The cards new games are played with: those of [CardSources] until others are [taken][take]. */
     @JvmStatic
-    fun latest(): CardSet = latest ?: FIRST
+    fun latest(): CardSet = latest ?: FIRST.value.also { if (latest == null) latest = it }
 
-    private val FIRST: CardSet by lazy { CardSet(CardSources.cards()) }
+    /** Not a delegate ("by lazy"): in JS each reading of one makes objects, and this is read at every lookup. */
+    private val FIRST: Lazy<CardSet> = lazy { CardSet(CardSources.cards()) }
 
     /** New games are played with these from now on; the ones in course keep theirs. */
     @JvmStatic

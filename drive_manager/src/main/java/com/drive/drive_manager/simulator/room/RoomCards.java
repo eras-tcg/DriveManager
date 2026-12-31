@@ -24,6 +24,14 @@ final class RoomCards {
 
     private RoomCards() {}
 
+    /** Runs `block` with the programmed cards the room plays with ({@link CardSets}). */
+    static void inRoom(GameRoom room, Runnable block) {
+        CardSets.inRoom(room, () -> {
+            block.run();
+            return null;
+        });
+    }
+
     static void open(GameRoom room) {
         room.setCards(new CardsInUse(CardSets.latest()));
     }
@@ -53,7 +61,7 @@ final class RoomCards {
         return bot;
     }
 
-    /** Before a rematch: the latest cards, unless one of the decks could not be played with them (it starts right away). */
+    /** Before a rematch (back to the pre-room, {@link #inPreRoom} does it): the latest cards, unless one of the decks could not be played with them (it starts right away). */
     static void forRematch(GameRoom room, DeckLoader decks) {
         if (!REMATCH_TAKES_NEW_CARDS || upToDate(room)) return;
         CardSet latest = CardSets.latest();
