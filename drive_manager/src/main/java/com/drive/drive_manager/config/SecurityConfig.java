@@ -2,6 +2,7 @@ package com.drive.drive_manager.config;
 
 import com.drive.drive_manager.role.GameDemand;
 import com.drive.drive_manager.role.RoleFilter;
+import com.drive.drive_manager.role.RoomsClosing;
 import com.drive.drive_manager.role.ServerRole;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -40,17 +41,19 @@ public class SecurityConfig {
     private final JwtAuthFilter jwtAuthFilter;
     private final ServerRole role;
     private final GameDemand gameDemand;
+    private final RoomsClosing roomsClosing;
 
-    public SecurityConfig(JwtAuthFilter jwtAuthFilter, Environment env, GameDemand gameDemand) {
+    public SecurityConfig(JwtAuthFilter jwtAuthFilter, Environment env, GameDemand gameDemand, RoomsClosing roomsClosing) {
         this.jwtAuthFilter = jwtAuthFilter;
         this.role = ServerRole.of(env);
         this.gameDemand = gameDemand;
+        this.roomsClosing = roomsClosing;
     }
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
-        // A copy with one role answers only its own paths; the whole server, as always, all of them
-        if (role != ServerRole.ALL) http.addFilterAfter(new RoleFilter(role, gameDemand), AuthorizationFilter.class);
+        // A copy with one role answers only its own paths; the whole server, all of them; and a copy that stops, no room
+        http.addFilterAfter(new RoleFilter(role, gameDemand, roomsClosing), AuthorizationFilter.class);
         return http
                 .csrf(csrf -> csrf.disable())
                 .cors(Customizer.withDefaults())

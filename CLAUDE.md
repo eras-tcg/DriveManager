@@ -53,6 +53,7 @@ Si uno falla, córrelo solo antes de concluir algo.
 - GitHub despliega a `main` de a un run por vez: un despliegue sin aprobar bloquea los siguientes.
 
 - **Papeles** (`ERAS_ROLE`, `role/ServerRole`): `todo` (por defecto, un solo servidor), `plataforma` (el sitio) y `juego` (las salas y lo que corre dentro), con la misma imagen. Lo que tiene salas en memoria, y toda tarea programada o al arrancar que no deba correr dos veces, lleva `@OnRole`. Una ruta nueva del juego se agrega en `ServerRole` **y** en `aws/instance/nginx/game.inc` de infra. Con `GAME_SPLIT=true` en el repositorio, el CI despliega solo la copia afectada (`.github/scripts/deploy-scope.sh`): si agregas un paquete del simulador, revisa ese archivo.
+- **Al detenerse** (`simulator/room/MaintenanceClose`): el servidor cierra todas las salas con el evento `MAINTENANCE`, espera 3 s y se apaga. Esas partidas no se guardan, no mueven el rango y nadie las pierde. Nada que registre partidas debe correr después.
 
 ## Decisiones del dueño (no cambiarlas sin preguntar)
 

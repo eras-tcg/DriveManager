@@ -1,6 +1,9 @@
 package com.drive.drive_manager.simulator.room;
 
 import com.drive.drive_manager.simulator.mission.MissionHooks;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.time.Instant;
 import java.util.ArrayList;
 
@@ -12,6 +15,8 @@ import java.util.ArrayList;
  * the room's lock held.
  */
 public final class RoomMembership {
+
+    private static final Logger log = LoggerFactory.getLogger(RoomMembership.class);
 
     private final RoomService service;
     private final RoomRegistry registry;
@@ -135,6 +140,33 @@ public final class RoomMembership {
             update.setEventLog(new ArrayList<>(room.getEventLog()));
         }
         return update;
+    }
+
+    /** The event of a room closed because the server stops: the site tells it apart from a room closed by its owner. */
+    public static final String MAINTENANCE = "MAINTENANCE";
+
+    /**
+     * Closes every room because the server is about to stop, telling who is in it. A game cut like this never was: it is
+     * not kept nor ranked, nobody wins, loses nor abandons it (gone from the registry, no sweep nor disconnection finds
+     * it). Returns how many had someone connected.
+     */
+    int closeForMaintenance() {
+        int told = 0;
+        for (GameRoom room : registry.snapshot()) {
+            synchronized (room) {
+                if (registry.get(room.getRoomId()) == null) continue;
+                boolean someone = room.isReplay() || room.getPlayers().values().stream().anyMatch(PlayerState::isConnected);
+                room.setStatus(GameRoom.RoomStatus.FINISHED);
+                try {
+                    if (someone) service.broadcast(room.getRoomId(), GameStateUpdate.from(room, MAINTENANCE, null));
+                } catch (RuntimeException e) {
+                    log.warn("La sala {} se cierra sin aviso", room.getRoomId(), e);
+                }
+                registry.remove(room.getRoomId());
+                if (someone) told++;
+            }
+        }
+        return told;
     }
 
     /** A ranked game against the bot its owner left before the end: the bot wins it. */

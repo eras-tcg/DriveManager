@@ -24,14 +24,21 @@ public class ActivityTracker extends OncePerRequestFilter {
     private static final Set<String> NOT_ACTIVITY = Set.of("/api/drive/health", ServerRole.GAME_HEALTH, ServerRole.ACTIVITY);
 
     private final AtomicLong lastActivity = new AtomicLong(System.currentTimeMillis());
+    private volatile boolean used;
     private final Instant startedAt = Instant.now();
 
     public void touch() {
+        used = true;
         lastActivity.set(System.currentTimeMillis());
     }
 
     public long idleSeconds() {
         return (System.currentTimeMillis() - lastActivity.get()) / 1000;
+    }
+
+    /** Seconds since someone last used the site; null while nobody has since this copy started (idleSeconds counts the start). */
+    public Long usedSecondsAgo() {
+        return used ? idleSeconds() : null;
     }
 
     public Instant startedAt() {

@@ -16,6 +16,7 @@ import java.nio.charset.StandardCharsets;
  * A copy with one role answers only its own paths ({@link ServerRole#owns}). It goes last in the security chain, so who
  * has no session still gets its 401. A path of the game that reaches the platform means the game is off (the proxy sends
  * it here when the game's copy does not answer): it says so and, asked by a signed-in player, notes that it is wanted.
+ * The same answer comes from a copy that is stopping ({@link RoomsClosing}), whatever its role.
  */
 public class RoleFilter extends OncePerRequestFilter {
 
@@ -29,16 +30,22 @@ public class RoleFilter extends OncePerRequestFilter {
 
     private final ServerRole role;
     private final GameDemand demand;
+    private final RoomsClosing rooms;
 
-    public RoleFilter(ServerRole role, GameDemand demand) {
+    public RoleFilter(ServerRole role, GameDemand demand, RoomsClosing rooms) {
         this.role = role;
         this.demand = demand;
+        this.rooms = rooms;
     }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         String path = request.getRequestURI();
+        if (rooms.isClosing() && ServerRole.isGamePath(path)) {
+            gameOff(response);
+            return;
+        }
         if (role.owns(path)) {
             chain.doFilter(request, response);
             return;
@@ -48,6 +55,10 @@ public class RoleFilter extends OncePerRequestFilter {
             return;
         }
         if (signedIn()) demand.want();
+        gameOff(response);
+    }
+
+    private static void gameOff(HttpServletResponse response) throws IOException {
         response.setStatus(GAME_OFF_STATUS);
         response.setHeader("Cache-Control", "no-store");
         response.setContentType("application/json");

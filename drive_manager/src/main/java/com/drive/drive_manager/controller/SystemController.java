@@ -15,8 +15,9 @@ import java.util.Map;
 /**
  * For a server that sleeps until someone visits the site:
  * GET /api/system/activity → how long nobody has used it and the simulator rooms with players (the idle check, open).
- * With the game apart, each copy answers for itself, and the platform's also says how long ago a player needed the game
- * while it was off ({@code gameWantedSeconds}, null: never), for the server to start it.
+ * With the game apart, each copy answers for itself, and the platform's also says how long ago someone used the site
+ * ({@code siteUsedSeconds}) and how long ago a player needed the game while it was off ({@code gameWantedSeconds}), null:
+ * never. The server starts the game by them: as soon as someone is on the site, before they ask for a room.
  */
 @RestController
 public class SystemController {
@@ -40,7 +41,10 @@ public class SystemController {
         body.put("idleSeconds", activityTracker.idleSeconds());
         body.put("activeRooms", rooms == null ? 0 : rooms.activeRooms());
         body.put("startedAt", activityTracker.startedAt().toString());
-        if (role == ServerRole.PLATFORM) body.put("gameWantedSeconds", gameDemand.secondsAgo());
+        if (role == ServerRole.PLATFORM) {
+            body.put("siteUsedSeconds", activityTracker.usedSecondsAgo());
+            body.put("gameWantedSeconds", gameDemand.secondsAgo());
+        }
         return body;
     }
 }

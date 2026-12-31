@@ -103,7 +103,7 @@ class RolesContextTest {
             assertThat(status("POST", "/api/simulator/matches/unknown/replay")).isEqualTo(404);
             assertThat(call("GET", "/api/simulator/rooms", null).statusCode()).isEqualTo(401);
             // As before the roles: nothing about the game apart
-            assertThat(activity()).contains("idleSeconds", "activeRooms", "startedAt").doesNotContain("gameWanted");
+            assertThat(activity()).contains("idleSeconds", "activeRooms", "startedAt").doesNotContain("gameWanted", "siteUsed");
         }
     }
 
@@ -113,6 +113,10 @@ class RolesContextTest {
 
         @Test
         void hasNoRoomsAndSaysTheGameIsOff() throws Exception {
+            // The checks that repeat by themselves are nobody on the site
+            assertThat(call("GET", "/api/drive/health", null).statusCode()).isEqualTo(200);
+            assertThat(call("GET", "/api/simulator/health", null).statusCode()).isEqualTo(409);
+            assertThat(activity()).contains("\"siteUsedSeconds\":null", "\"gameWantedSeconds\":null");
             assertThat(has(RoomService.class) || has(RankedQueue.class) || has(OfflineGames.class)).isFalse();
             assertThat(tasks()).containsExactly("deleteOrphans");
             assertThat(context.containsBean("systemDecks")).isTrue();
@@ -120,6 +124,7 @@ class RolesContextTest {
             assertThat(status("GET", "/api/simulator/unprogrammed")).isEqualTo(200);
             assertThat(status("GET", "/api/simulator/ranks/me")).isEqualTo(200);
             assertThat(status("GET", "/api/simulator/matches/me")).isEqualTo(200);
+            assertThat(activity()).containsPattern("\"siteUsedSeconds\":\\d");
 
             // Without a session nobody turns the game on
             assertThat(call("POST", "/api/simulator/rooms", null).statusCode()).isEqualTo(401);
