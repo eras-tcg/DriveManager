@@ -1,5 +1,7 @@
 package com.drive.drive_manager.simulator.room;
 
+import com.drive.drive_manager.role.OnRole;
+import com.drive.drive_manager.role.ServerRole;
 import com.drive.drive_manager.service.ActivityTracker;
 import com.drive.drive_manager.service.AvatarService;
 import com.drive.drive_manager.service.PlaymatService;
@@ -22,7 +24,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
 
@@ -35,6 +36,7 @@ import java.util.function.Supplier;
  * {@link RoomBots}); this class and its helpers add Spring, Mongo, locks, scheduling, STOMP, missions, history and ranks.
  */
 @Service
+@OnRole({ServerRole.ALL, ServerRole.GAME})
 public class RoomService implements RoomHost {
 
     /** The decks and the cards' metadata (none in tests, the bot's copies and replays: they never load a deck). */
@@ -333,13 +335,5 @@ public class RoomService implements RoomHost {
     /** Plays the bot's moves right away until it has none (tests). Returns how many it made. */
     public int playBotNow(String roomId) {
         return botRooms.playNow(roomId);
-    }
-
-    /**
-     * The cards whose metadata the engine does not run in full, by metadata id, with what is missing (as a card in
-     * play shows it). Cards that are fully programmed are left out.
-     */
-    public Map<String, String> unprogrammedCards() {
-        return decks == null ? Map.of() : decks.unprogrammedCards();
     }
 }

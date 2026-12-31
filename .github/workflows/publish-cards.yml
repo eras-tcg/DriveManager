@@ -1,0 +1,100 @@
+# «Publicar cartas»: the programmed cards (eras-engine/cards) as a file of the site, so a card's effect reaches the
+# server and the site without deploying them (card-data/card-data.mjs). The server takes them at its next start.
+#   push to main with only cards -> ci-cd.yml calls it instead of the deploy
+#   Run workflow                 -> publishes main's cards; with a version's number, that one again (a way back)
+# Unlike a deploy, the tests hold it: nothing else would stop a broken card. Then it waits for the approval of
+# `production`, with the list of cards in the run's summary.
+name: Publicar cartas
+
+on:
+  workflow_call:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Volver a una versión anterior (su número). Vacío, las cartas de main
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    outputs:
+      ready: ${{ steps.version.outputs.ready || steps.back.outputs.ready }}
+    env:
+      BACK_TO: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test card-data/card-data.test.mjs
+      - name: An earlier version
+        id: back
+        if: env.BACK_TO != ''
+        run: node card-data/card-data.mjs back "$BACK_TO" card-data-out
+      - uses: actions/setup-java@v4
+        if: env.BACK_TO == ''
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - uses: gradle/actions/setup-gradle@v4
+        if: env.BACK_TO == ''
+      # Every card read by the engine on the JVM and on Node, the reference games, and a game with the site's package
+      - name: The engine's tests and a game on Node
+        if: env.BACK_TO == ''
+        working-directory: eras-engine
+        run: |
+          ./gradlew --no-daemon build publishToMavenLocal
+          ./gradlew --no-daemon jsBrowserProductionLibraryDistribution
+          node js-smoke/smoke.mjs build/dist/js/productionLibrary
+      # BotPlayTest measures the bot, not the cards, and fails now and then by its timing (CLAUDE.md)
+      - name: The simulator's tests
+        if: env.BACK_TO == ''
+        working-directory: drive_manager
+        run: mvn -B -ntp test -Dtest='com.drive.drive_manager.simulator.**,!BotPlayTest' -Dsurefire.failIfNoSpecifiedTests=false
+      - name: The version and what it changes
+        id: version
+        if: env.BACK_TO == ''
+        run: node card-data/card-data.mjs prepare eras-engine/build/dist/js/productionLibrary card-data-out
+      - uses: actions/upload-artifact@v4
+        if: steps.version.outputs.ready == 'true' || steps.back.outputs.ready == 'true'
+        with:
+          name: card-data
+          path: card-data-out
+          if-no-files-found: error
+
+  publish:
+    needs: prepare
+    if: needs.prepare.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: production
+      url: https://www.erastcg.com
+    concurrency:
+      group: publish-cards
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The engine of the image in production is compared with these cards' (git diff)
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: card-data
+          path: card-data-out
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-2
+      - run: node card-data/card-data.mjs publish card-data-out

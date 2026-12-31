@@ -31,5 +31,9 @@ RUN mvn package -DskipTests -q
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 COPY --from=builder /app/target/*.jar app.jar
+# The number of the cards this image carries (CI: its commit's time): published ones with a greater number replace them
+# at the start. Without it (a local build) the server runs its own cards.
+ARG CARDS_NUMBER=0
+ENV ERAS_CARDS_NUMBER=$CARDS_NUMBER
 EXPOSE 8081
 ENTRYPOINT ["java", "-jar", "app.jar"]

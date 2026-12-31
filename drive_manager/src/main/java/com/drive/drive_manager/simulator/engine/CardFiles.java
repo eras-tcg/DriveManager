@@ -26,8 +26,17 @@ final class CardFiles {
 
     /** The bundle's text, from the engine's jar. */
     static String bundle() {
-        try (InputStream in = CardFiles.class.getClassLoader().getResourceAsStream(CardBundle.RESOURCE)) {
-            if (in == null) throw new IllegalStateException("No está el paquete de cartas (" + CardBundle.RESOURCE + ") en el class path");
+        return resource(CardBundle.RESOURCE);
+    }
+
+    /** What the engine of the jar is (its source summed up by its build, task engineInfo): published cards name the one they need. */
+    static String engineId() {
+        return resource("eras/engine-id.txt").trim();
+    }
+
+    private static String resource(String path) {
+        try (InputStream in = CardFiles.class.getClassLoader().getResourceAsStream(path)) {
+            if (in == null) throw new IllegalStateException("No está " + path + " en el class path");
             return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException e) {
             throw new IllegalStateException("No se pudieron leer las cartas", e);

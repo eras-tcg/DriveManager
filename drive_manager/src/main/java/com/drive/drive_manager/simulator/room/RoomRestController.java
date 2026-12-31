@@ -1,5 +1,7 @@
 package com.drive.drive_manager.simulator.room;
 
+import com.drive.drive_manager.role.OnRole;
+import com.drive.drive_manager.role.ServerRole;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -9,6 +11,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/simulator")
+@OnRole({ServerRole.ALL, ServerRole.GAME})
 public class RoomRestController {
 
     @Autowired
@@ -63,12 +66,6 @@ public class RoomRestController {
                 .map(p -> hidden && com.drive.drive_manager.simulator.bot.BotSeat.BOT.equals(p.getUserId()) ? StateMask.UNKNOWN_RIVAL : p.getUsername()).toList());
         body.put("createdAt",   room.getCreatedAt().toString());
         return body;
-    }
-
-    /** Cards the engine does not run in full (metadata id → what is missing), for the card catalog's warning. */
-    @GetMapping("/unprogrammed")
-    public ResponseEntity<Map<String, String>> unprogrammed() {
-        return ResponseEntity.ok(roomService.unprogrammedCards());
     }
 
     @Autowired

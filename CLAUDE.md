@@ -1,4 +1,4 @@
-# DriveManager: guía para agentes
+# eras-server: guía para agentes
 
 Backend de ERAS TCG y motor del juego. Hay dos módulos en este repo:
 
@@ -30,6 +30,7 @@ mvn test                                                          # todo el serv
 - **El motor debe dar lo mismo en la JVM y en JS.** `LocalMatchParityTest` exige que los mensajes de `LocalMatch` sean idénticos byte a byte a los del servidor, y `LocalMatchTest`/`SeededBotGameTest` corren en los dos. Usa `Platform.*` (expect/actual) para todo lo que dependa de la plataforma; `CoreBoundaryTest` prohíbe que el núcleo importe Spring, Jackson, reflexión o clases del servidor.
 - Las cartas viven en `eras-engine/cards/` (una sola copia). El paquete `card-bundle.json` se genera en el build.
 - Si cambias el motor, actualiza eras-web: en ese repo, `npm run engine:update` copia `eras-engine/build/dist/js/productionLibrary` a `vendor/eras-engine`.
+- **Cartas publicadas** (`card-data/`, workflow `publish-cards.yml`): un merge a `main` con solo cartas y sus tests no despliega; se publican en `https://www.erastcg.com/card-data` tras los tests y la aprobación. El servidor las toma al arrancar (`PublishedCards`) si son más nuevas que las de su imagen y del mismo motor (`eras/engine-id.txt`, resumen de `src/commonMain`). Volver atrás: el mismo workflow con el número de la versión. En local no se miran (`ERAS_CARDS_NUMBER` solo lo pone el CI).
 
 ## Tests inestables conocidos (no son regresiones)
 
@@ -51,6 +52,9 @@ Si uno falla, córrelo solo antes de concluir algo.
 - `drive_manager/Dockerfile` construye desde la raíz del repo en tres etapas: motor (Gradle), servidor (Maven) y JRE. Si el JAR del motor necesita archivos nuevos (como pasó con `st*-cards.json`), hay que copiarlos en la etapa `engine`.
 - GitHub despliega a `main` de a un run por vez: un despliegue sin aprobar bloquea los siguientes.
 
+- **Papeles** (`ERAS_ROLE`, `role/ServerRole`): `todo` (por defecto, un solo servidor), `plataforma` (el sitio) y `juego` (las salas y lo que corre dentro), con la misma imagen. Lo que tiene salas en memoria, y toda tarea programada o al arrancar que no deba correr dos veces, lleva `@OnRole`. Una ruta nueva del juego se agrega en `ServerRole` **y** en `aws/instance/nginx/game.inc` de infra. Con `GAME_SPLIT=true` en el repositorio, el CI despliega solo la copia afectada (`.github/scripts/deploy-scope.sh`): si agregas un paquete del simulador, revisa ese archivo.
+- **Al detenerse** (`simulator/room/MaintenanceClose`): el servidor cierra todas las salas con el evento `MAINTENANCE`, espera 3 s y se apaga. Esas partidas no se guardan, no mueven el rango y nadie las pierde. Nada que registre partidas debe correr después.
+
 ## Decisiones del dueño (no cambiarlas sin preguntar)
 
 - Las partidas contra el bot (Modo solo, online y offline) cuentan para misiones y progreso. La sala de pruebas (`room.isEditor()`) no. "Tu primera partida" sigue siendo solo contra jugadores.
@@ -64,5 +68,5 @@ Si uno falla, córrelo solo antes de concluir algo.
 ## Repos relacionados
 
 - **eras-web**: front Angular, PWA y app Android (Capacitor).
-- **ErasUsersService**: login y JWT.
+- **eras-users**: login y JWT.
 - **infra**: AWS (CDK, CloudFront, despliegues).

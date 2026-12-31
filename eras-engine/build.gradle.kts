@@ -1,3 +1,4 @@
+import java.security.MessageDigest
 import java.time.Duration
 plugins {
     kotlin("multiplatform") version "2.4.21"
@@ -12,6 +13,7 @@ val cardFiles = fileTree("cards") { include("**/*.json") }
  * The card bundle: every card file's text in one JSON document, in the order of their paths, for the JVM
  * (eras/card-bundle.json in the jar, what the server installs) and for JavaScript (fetched by the site):
  * {"format": "eras-card-bundle/1", "files": [{"path": "E1/a-la-carga.json", "text": "<the file's text>"}, ...]}
+ * Line breaks as \n wherever it is built: the same cards are the same bundle (published cards are told apart by its sum).
  */
 val cardBundle by tasks.registering {
     val sources = cardFiles
@@ -26,10 +28,35 @@ val cardBundle by tasks.registering {
         files.forEachIndexed { i, f ->
             if (i > 0) out.append(",\n")
             out.append("{\"path\":").append(jsonString(f.relativeTo(base).invariantSeparatorsPath))
-                .append(",\"text\":").append(jsonString(f.readText(Charsets.UTF_8))).append('}')
+                .append(",\"text\":").append(jsonString(f.readText(Charsets.UTF_8).replace("\r\n", "\n"))).append('}')
         }
         out.append("\n]}\n")
         output.get().asFile.apply { parentFile.mkdirs() }.writeText(out.toString(), Charsets.UTF_8)
+    }
+}
+
+/**
+ * What this engine is: its common source summed up (SHA-256, 16 characters), so published cards run only on the engine they
+ * were tested with. No number to raise by hand: any change to src/commonMain is another engine. For the server
+ * (eras/engine-id.txt in the jar) and for the site (engine-info.json in the npm package).
+ */
+val engineInfo by tasks.registering {
+    val sources = fileTree("src/commonMain") { include("**/*.kt") }
+    val root = layout.projectDirectory.dir("src/commonMain")
+    val output = layout.buildDirectory.dir("generated/engineInfo")
+    inputs.files(sources).withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.dir(output)
+    doLast {
+        val base = root.asFile
+        val sum = MessageDigest.getInstance("SHA-256")
+        sources.files.map { it.relativeTo(base).invariantSeparatorsPath to it }.sortedBy { it.first }.forEach { (path, file) ->
+            sum.update("$path\n".toByteArray())
+            sum.update(file.readText(Charsets.UTF_8).replace("\r\n", "\n").toByteArray())
+        }
+        val id = sum.digest().joinToString("") { "%02x".format(it) }.take(16)
+        val dir = output.get().asFile.apply { mkdirs() }
+        dir.resolve("engine-id.txt").writeText("$id\n")
+        dir.resolve("engine-info.json").writeText("{\"engine\":\"$id\"}\n")
     }
 }
 
@@ -104,6 +131,7 @@ val cardResources by tasks.registering(Sync::class) {
     into(layout.buildDirectory.dir("generated/cardResources"))
     from("cards") { include("**/*.json"); into("cards") }
     from(cardBundle) { into("eras") }
+    from(engineInfo) { include("engine-id.txt"); into("eras") }
     // The starter decks as LocalMatch reads them: the server plays offline games again with them (OfflineGames)
     from(starterDecks) { into("eras") }
 }
@@ -146,6 +174,7 @@ kotlin {
             "./card-bundle.json" to "./card-bundle.json",
             "./bot-resources.json" to "./bot-resources.json",
             "./starter-decks.json" to "./starter-decks.json",
+            "./engine-info.json" to "./engine-info.json",
             "./package.json" to "./package.json",
         ))
     }
@@ -225,6 +254,7 @@ tasks.withType<Test>().matching { it.name in setOf("jvmTest", "jvmTestBasic", "j
 // (EngineApi.installBotResources) and starter-decks.json (LocalMatch's "decks" for the starter decks)
 tasks.named<Copy>("jsBrowserProductionLibraryDistribution") {
     from(cardBundle, botResources, starterDecks)
+    from(engineInfo) { include("engine-info.json") }
     // the Node distribution (run by `build`) writes the same folder: let the browser one, with the assets, go last
     mustRunAfter("jsNodeProductionLibraryDistribution")
 }

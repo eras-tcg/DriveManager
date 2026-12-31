@@ -169,7 +169,7 @@ public class DeckLoader {
      * The cards whose metadata the engine does not run in full, by metadata id, with what is missing (as a card in
      * play shows it); read again after a minute.
      */
-    Map<String, String> unprogrammedCards() {
+    public Map<String, String> unprogrammedCards() {
         Map<String, String> now = unprogrammed;
         if (now != null && System.currentTimeMillis() - unprogrammedAt < UNPROGRAMMED_TTL_MS) return now;
         Map<String, String> pending = new LinkedHashMap<>();

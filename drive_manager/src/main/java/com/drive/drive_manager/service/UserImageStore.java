@@ -8,7 +8,6 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
-import org.springframework.scheduling.annotation.Scheduled;
 
 import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
@@ -25,7 +24,7 @@ import java.time.Instant;
  * An image a player uploads for themselves (their icon, their playmat): reshaped by {@link #shape}, kept in R2 under a
  * key of its own version, {@code <folder>/<userId>/<seconds>.jpg} (the one before is deleted). Which users have one, and
  * its key, is in its own collection; one saved before keys has only its version ({@code <folder>/<userId>.jpg?v=…}).
- * The images of users that no longer exist are deleted every hour.
+ * The images of users that no longer exist are deleted every hour ({@link UserImageCleanup}).
  */
 public abstract class UserImageStore {
 
@@ -88,8 +87,7 @@ public abstract class UserImageStore {
         if (!gone.equals(kept)) r2.delete(gone);
     }
 
-    /** Every hour: the images of users that no longer exist are deleted. */
-    @Scheduled(initialDelay = 120_000, fixedDelay = 3_600_000)
+    /** Deletes the images of users that no longer exist ({@link UserImageCleanup}, every hour). */
     public void deleteOrphans() {
         // No users seen (another database, or it could not be read): nothing is deleted
         if (mongo.estimatedCount("users") == 0) return;
