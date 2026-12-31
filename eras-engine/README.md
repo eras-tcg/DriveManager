@@ -1,10 +1,10 @@
 # eras-engine
 
-The game engine in Kotlin Multiplatform: one code, built for the JVM (DriveManager) and for JavaScript (eras-web,
+The game engine in Kotlin Multiplatform: one code, built for the JVM (eras-server) and for JavaScript (eras-web,
 to play against the bot offline). Plan: "ERAS: plan del motor en Kotlin Multiplatform".
 
 **Status: phase 3.** The game's core (rules, effects, bot, rooms' state) is here, in `src/commonMain/kotlin`,
-under its original packages `com.drive.drive_manager.simulator.*`; DriveManager depends on the JVM artifact. The
+under its original packages `com.drive.drive_manager.simulator.*`; eras-server depends on the JVM artifact. The
 platform seam (`simulator/platform`) is `expect`/`actual` (`jvmMain`, `jsMain`). The card files live here too and are read
 in common code (kotlinx.serialization), on the server and in JavaScript. A game against the bot runs in the browser exactly
 as the server runs it (`com.eras.engine.local.LocalMatch`, see "Phase 3"), shipped as the npm package `@eras/engine`.
@@ -17,12 +17,12 @@ Details of phase 2: `drive_manager/docs/kotlin-conversion/README.md`, "Step B" a
   file's text in one JSON document (`{"format": "eras-card-bundle/1", "files": [{"path": "E1/a-la-carga.json", "text": "…"}, …]}`).
   The JVM jar carries the files (`cards/**`) and the bundle (`eras/card-bundle.json`); the site will fetch the bundle.
 - The reader: `simulator/engine/cards` (`CardReader.read(json)`, `CardBundle.read(bundle)`), the same definitions the server's
-  Jackson reader built (checked on every card by DriveManager's `CardReaderParityTest`). `CardModelReader.kt` is generated
+  Jackson reader built (checked on every card by eras-server's `CardReaderParityTest`). `CardModelReader.kt` is generated
   from the model's classes: after changing one, `./gradlew jvmTest -PregenerateCardReader`.
 - Installing them as the core's cards, before the engine is first used:
   - Kotlin (JVM or JS): `CardSources.install(BundleCardSource(bundleText))`;
   - the site: `EngineApi.installCards(bundleText)` (returns how many cards);
-  - DriveManager: its `ServerCardSource` service reads `eras/card-bundle.json` from this jar (found with no start-up code).
+  - eras-server: its `ServerCardSource` service reads `eras/card-bundle.json` from this jar (found with no start-up code).
 - The tests (JVM and Node) read the bundle from the build and play seeded bot games with it (`SeededBotGameTest`: the same
   fingerprints on both); they read the starter decks from `../drive_manager/src/test/resources/simulator`.
 
@@ -30,19 +30,19 @@ Details of phase 2: `drive_manager/docs/kotlin-conversion/README.md`, "Step B" a
 
 ```bash
 ./gradlew build                              # card bundle, tests on the JVM (jvmTest) and on Node (jsNodeTest)
-./gradlew publishToMavenLocal                # com.eras:eras-engine-jvm, for DriveManager
+./gradlew publishToMavenLocal                # com.eras:eras-engine-jvm, for eras-server
 ./gradlew jsBrowserProductionLibraryDistribution   # npm package @eras/engine in build/dist/js/productionLibrary
 ./gradlew jsSmoke                            # a whole game with that package on Node (js-smoke/smoke.mjs)
 ```
 
-From DriveManager's Java (after `publishToMavenLocal`):
+From eras-server's Java (after `publishToMavenLocal`):
 
 ```bash
 cd ../drive_manager
 mvn -Pkmp-engine test -Dtest='KotlinEngineInteropTest' -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
-DriveManager's main build depends on the JVM artifact, so publish it before building the server. The `kmp-engine`
+eras-server's main build depends on the JVM artifact, so publish it before building the server. The `kmp-engine`
 profile adds `src/test-kmp/java` (and kotlinx.serialization) to the tests. CI runs both steps in the `engine` job, and
 builds the engine before the server's tests and image.
 
@@ -232,7 +232,7 @@ STOMP sending, sessions and sweeps, missions, match history and ranks, replays a
 |---|---|
 | Common tests on the JVM and on Node | 5 + 5, green |
 | `GameRandom` against `java.util.Random` (105 seeds × 1,000 draws, every bound kind) and `Collections.shuffle` | Identical |
-| From DriveManager's Java: the game's shuffle and draws, and the 281 card files read with kotlinx.serialization against Jackson | 4 tests, green |
+| From eras-server's Java: the game's shuffle and draws, and the 281 card files read with kotlinx.serialization against Jackson | 4 tests, green |
 | In Chromium, bundled with esbuild (as Angular does) and type-checked with `tsc` | Seed 42 gives the same 40-card order as the JVM |
 | Bundle size (engine API, Kotlin stdlib, kotlinx.serialization JSON) | 215 KB minified, 65 KB gzipped |
 | Speed in the browser | ~36,000 shuffles of 40 cards per second |
