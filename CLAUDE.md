@@ -1,4 +1,4 @@
-# DriveManager: guía para agentes
+# eras-server: guía para agentes
 
 Backend de ERAS TCG y motor del juego. Hay dos módulos en este repo:
 
@@ -67,5 +67,5 @@ Si uno falla, córrelo solo antes de concluir algo.
 ## Repos relacionados
 
 - **eras-web**: front Angular, PWA y app Android (Capacitor).
-- **ErasUsersService**: login y JWT.
+- **eras-users**: login y JWT.
 - **infra**: AWS (CDK, CloudFront, despliegues).
