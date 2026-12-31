@@ -1,5 +1,7 @@
 package com.drive.drive_manager.config;
 
+import com.drive.drive_manager.role.OnRole;
+import com.drive.drive_manager.role.ServerRole;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.messaging.simp.config.ChannelRegistration;
@@ -11,6 +13,7 @@ import org.springframework.web.socket.config.annotation.WebSocketTransportRegist
 
 @Configuration
 @EnableWebSocketMessageBroker
+@OnRole({ServerRole.ALL, ServerRole.GAME})
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     @Autowired

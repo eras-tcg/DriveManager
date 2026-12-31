@@ -1,5 +1,7 @@
 package com.drive.drive_manager.service;
 
+import com.drive.drive_manager.role.OnRole;
+import com.drive.drive_manager.role.ServerRole;
 import com.drive.drive_manager.dto.DeckList;
 import com.drive.drive_manager.dto.DriveCard;
 import com.drive.drive_manager.repository.DeckListRepository;
@@ -32,6 +34,7 @@ import java.util.regex.Pattern;
  * never overwrites nor deletes it. A deck with a code the site does not have is not made (logged), never half made.
  */
 @Component
+@OnRole({ServerRole.ALL, ServerRole.PLATFORM})
 public class SystemDecks implements ApplicationRunner {
 
     private static final Logger LOG = LoggerFactory.getLogger(SystemDecks.class);

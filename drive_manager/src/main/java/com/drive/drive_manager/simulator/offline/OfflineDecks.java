@@ -1,5 +1,7 @@
 package com.drive.drive_manager.simulator.offline;
 
+import com.drive.drive_manager.role.OnRole;
+import com.drive.drive_manager.role.ServerRole;
 import com.drive.drive_manager.dto.Card;
 import com.drive.drive_manager.dto.DeckList;
 import com.drive.drive_manager.dto.DriveCard;
@@ -54,6 +56,7 @@ import java.util.stream.Collectors;
  * metadata of its name (case aside) and edition.
  */
 @Component
+@OnRole({ServerRole.ALL, ServerRole.GAME})
 public class OfflineDecks {
 
     /** Where the engine's jar keeps the starter decks (LocalMatch's form: {"decks": {"deck-st1": {"deckName", "metadata"}}}). */

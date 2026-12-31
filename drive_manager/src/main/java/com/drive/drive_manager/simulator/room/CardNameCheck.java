@@ -1,5 +1,7 @@
 package com.drive.drive_manager.simulator.room;
 
+import com.drive.drive_manager.role.OnRole;
+import com.drive.drive_manager.role.ServerRole;
 import com.drive.drive_manager.dto.Card;
 import com.drive.drive_manager.repository.CardRepository;
 import com.drive.drive_manager.simulator.engine.CardEffects;
@@ -15,6 +17,7 @@ import java.util.*;
  * metadata card has is a card the engine never plays.
  */
 @Service
+@OnRole({ServerRole.ALL, ServerRole.GAME})
 public class CardNameCheck {
 
     private final CardRepository cards;

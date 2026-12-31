@@ -1,8 +1,12 @@
 package com.drive.drive_manager.config;
 
+import com.drive.drive_manager.role.GameDemand;
+import com.drive.drive_manager.role.RoleFilter;
+import com.drive.drive_manager.role.ServerRole;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.Customizer;
@@ -11,6 +15,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
@@ -33,13 +38,19 @@ public class SecurityConfig {
     private List<String> appOrigins;
 
     private final JwtAuthFilter jwtAuthFilter;
+    private final ServerRole role;
+    private final GameDemand gameDemand;
 
-    public SecurityConfig(JwtAuthFilter jwtAuthFilter) {
+    public SecurityConfig(JwtAuthFilter jwtAuthFilter, Environment env, GameDemand gameDemand) {
         this.jwtAuthFilter = jwtAuthFilter;
+        this.role = ServerRole.of(env);
+        this.gameDemand = gameDemand;
     }
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        // A copy with one role answers only its own paths; the whole server, as always, all of them
+        if (role != ServerRole.ALL) http.addFilterAfter(new RoleFilter(role, gameDemand), AuthorizationFilter.class);
         return http
                 .csrf(csrf -> csrf.disable())
                 .cors(Customizer.withDefaults())
@@ -58,7 +69,9 @@ public class SecurityConfig {
                         // An edition's cover kept in the local folder (local development): as public as one in R2
                         .requestMatchers(HttpMethod.GET, "/api/drive/editions/image/*").permitAll()
                         // A server that sleeps asks it to know whether anybody is still using the site
-                        .requestMatchers(HttpMethod.GET, "/api/system/activity").permitAll()
+                        .requestMatchers(HttpMethod.GET, ServerRole.ACTIVITY).permitAll()
+                        // Whether the rooms are up: the game's deploy check
+                        .requestMatchers(HttpMethod.GET, ServerRole.GAME_HEALTH).permitAll()
                         .requestMatchers("/ws/**").permitAll()
                         .anyRequest().authenticated()
                 )

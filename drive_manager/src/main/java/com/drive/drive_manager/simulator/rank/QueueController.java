@@ -1,5 +1,7 @@
 package com.drive.drive_manager.simulator.rank;
 
+import com.drive.drive_manager.role.OnRole;
+import com.drive.drive_manager.role.ServerRole;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -15,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/simulator/queue")
+@OnRole({ServerRole.ALL, ServerRole.GAME})
 public class QueueController {
 
     private final RankedQueue queue;

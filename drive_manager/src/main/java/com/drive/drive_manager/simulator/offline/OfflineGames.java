@@ -1,5 +1,7 @@
 package com.drive.drive_manager.simulator.offline;
 
+import com.drive.drive_manager.role.OnRole;
+import com.drive.drive_manager.role.ServerRole;
 import com.drive.drive_manager.service.ProgressionRules;
 import com.drive.drive_manager.simulator.mission.MissionEvents;
 import com.drive.drive_manager.simulator.mission.MissionHooks;
@@ -52,6 +54,7 @@ import java.util.regex.Pattern;
  * games are played again at once on the server; a player who finds it busy is told to send it later.
  */
 @Service
+@OnRole({ServerRole.ALL, ServerRole.GAME})
 public class OfflineGames {
 
     private static final Logger log = LoggerFactory.getLogger(OfflineGames.class);

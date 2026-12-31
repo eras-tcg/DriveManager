@@ -1,5 +1,7 @@
 package com.drive.drive_manager.simulator.room;
 
+import com.drive.drive_manager.role.OnRole;
+import com.drive.drive_manager.role.ServerRole;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.handler.annotation.DestinationVariable;
 import org.springframework.messaging.handler.annotation.Header;
@@ -11,6 +13,7 @@ import java.security.Principal;
 import java.util.Set;
 
 @Controller("simulatorGameController")
+@OnRole({ServerRole.ALL, ServerRole.GAME})
 public class GameController {
 
     /** The site's editors (the permissions of its edit mode) may still move cards by hand in an online game. */

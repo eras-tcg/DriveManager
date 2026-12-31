@@ -51,6 +51,8 @@ Si uno falla, córrelo solo antes de concluir algo.
 - `drive_manager/Dockerfile` construye desde la raíz del repo en tres etapas: motor (Gradle), servidor (Maven) y JRE. Si el JAR del motor necesita archivos nuevos (como pasó con `st*-cards.json`), hay que copiarlos en la etapa `engine`.
 - GitHub despliega a `main` de a un run por vez: un despliegue sin aprobar bloquea los siguientes.
 
+- **Papeles** (`ERAS_ROLE`, `role/ServerRole`): `todo` (por defecto, un solo servidor), `plataforma` (el sitio) y `juego` (las salas y lo que corre dentro), con la misma imagen. Lo que tiene salas en memoria, y toda tarea programada o al arrancar que no deba correr dos veces, lleva `@OnRole`. Una ruta nueva del juego se agrega en `ServerRole` **y** en `aws/instance/nginx/game.inc` de infra. Con `GAME_SPLIT=true` en el repositorio, el CI despliega solo la copia afectada (`.github/scripts/deploy-scope.sh`): si agregas un paquete del simulador, revisa ese archivo.
+
 ## Decisiones del dueño (no cambiarlas sin preguntar)
 
 - Las partidas contra el bot (Modo solo, online y offline) cuentan para misiones y progreso. La sala de pruebas (`room.isEditor()`) no. "Tu primera partida" sigue siendo solo contra jugadores.

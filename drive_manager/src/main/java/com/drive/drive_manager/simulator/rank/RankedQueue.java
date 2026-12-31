@@ -1,5 +1,7 @@
 package com.drive.drive_manager.simulator.rank;
 
+import com.drive.drive_manager.role.OnRole;
+import com.drive.drive_manager.role.ServerRole;
 import com.drive.drive_manager.simulator.room.GameRoom;
 import com.drive.drive_manager.simulator.room.RoomOptions;
 import com.drive.drive_manager.simulator.room.RoomService;
@@ -18,6 +20,7 @@ import java.util.function.ToIntFunction;
  * (reserved: not listed, nobody else enters, always ranked). Who stops asking for a while leaves the queue.
  */
 @org.springframework.stereotype.Component
+@OnRole({ServerRole.ALL, ServerRole.GAME})
 public class RankedQueue {
 
     /** The gap of strength accepted at first, how much it grows every {@link #GROW_EVERY_MS} waited, and its most. */

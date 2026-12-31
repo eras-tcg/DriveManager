@@ -1,5 +1,7 @@
 package com.drive.drive_manager.simulator.offline;
 
+import com.drive.drive_manager.role.OnRole;
+import com.drive.drive_manager.role.ServerRole;
 import org.bson.Document;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,6 +23,7 @@ import java.util.Date;
  * on (userId, seed, gameNumber) over the accepted ones counts each game once whatever id it is sent under.
  */
 @Component
+@OnRole({ServerRole.ALL, ServerRole.GAME})
 public class MongoOfflineGameStore implements OfflineGameStore {
 
     private static final Logger log = LoggerFactory.getLogger(MongoOfflineGameStore.class);
