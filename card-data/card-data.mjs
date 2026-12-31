@@ -108,10 +108,29 @@ function write(out, version, bundle, summary) {
   console.log(summary);
 }
 
+/**
+ * The image that runs the cards in production: the game's while it runs apart (/eras/prod/game/image; "none" or no
+ * parameter: it does not), else the whole server's. `parameter` reads one from SSM, null when it does not exist.
+ */
+export function gameImage(parameter) {
+  const game = parameter('/eras/prod/game/image');
+  return game && game !== 'none' ? game : parameter('/eras/prod/drive-manager/image');
+}
+
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 const aws = (...args) => {
   const profile = process.env.AWS_ACCESS_KEY_ID ? [] : ['--profile', 'eras'];
   return execFileSync('aws', [...args, ...profile, '--region', REGION], { encoding: 'utf8' }).trim();
+};
+
+/** A parameter's value; null when there is none. Any other failure (no permission) stops: guessing would compare the wrong engine. */
+const parameter = (name) => {
+  try {
+    return aws('ssm', 'get-parameter', '--name', name, '--query', 'Parameter.Value', '--output', 'text');
+  } catch (e) {
+    if (String(e.stderr ?? '').includes('ParameterNotFound')) return null;
+    throw e;
+  }
 };
 
 const commands = {
@@ -162,8 +181,7 @@ const commands = {
     if (current && current.number >= version.number) throw new Error(`Ya hay una versión posterior (${current.number}): hay que prepararla de nuevo`);
 
     // The server in production must run this engine, or it would leave these cards and also the ones it has now
-    const image = aws('ssm', 'get-parameter', '--name', '/eras/prod/drive-manager/image', '--query', 'Parameter.Value', '--output', 'text');
-    const deployed = image.split(':').pop();
+    const deployed = String(gameImage(parameter)).split(':').pop();
     if (!/^[0-9a-f]{40}$/.test(deployed)) throw new Error(`No se reconoce la imagen de producción: ${deployed}`);
     if (git('diff', '--name-only', deployed, version.commit, '--', ENGINE_SOURCE))
       throw new Error('Producción tiene otro motor: primero hay que desplegar el servidor (ese despliegue ya lleva las cartas)');

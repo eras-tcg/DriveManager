@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { changesOf, kindOf, sumOf, summaryOf, versionOf } from './card-data.mjs';
+import { changesOf, gameImage, kindOf, sumOf, summaryOf, versionOf } from './card-data.mjs';
 
 const bundle = (files) => JSON.stringify({ format: 'eras-card-bundle/1', files: Object.entries(files).map(([path, text]) => ({ path, text })) }) + '\n';
 const SERVER = 'drive_manager/src/main/java/com/drive/drive_manager/service/WalletService.java';
@@ -39,4 +39,12 @@ test('says which cards are new, changed and gone', () => {
   assert.deepEqual(changes, { added: ['E1/c.json'], changed: ['E1/b.json'], removed: ['E1/z.json'] });
   const summary = summaryOf(versionOf(next, 'e', 'c', null), changes, false);
   assert.match(summary, /Nuevas \(1\)[\s\S]*E1\/c\.json[\s\S]*Cambiadas \(1\)[\s\S]*E1\/b\.json[\s\S]*Quitadas \(1\)/);
+});
+
+test("the engine compared is the game's while it runs apart, else the whole server's", () => {
+  const ssm = (values) => (name) => values[name] ?? null;
+  const [SERVER_IMAGE, GAME_IMAGE] = ['/eras/prod/drive-manager/image', '/eras/prod/game/image'];
+  assert.equal(gameImage(ssm({ [SERVER_IMAGE]: 'r:a', [GAME_IMAGE]: 'r:b' })), 'r:b');
+  assert.equal(gameImage(ssm({ [SERVER_IMAGE]: 'r:a', [GAME_IMAGE]: 'none' })), 'r:a');
+  assert.equal(gameImage(ssm({ [SERVER_IMAGE]: 'r:a' })), 'r:a');
 });
