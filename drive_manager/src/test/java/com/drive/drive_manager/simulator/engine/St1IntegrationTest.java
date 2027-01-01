@@ -373,7 +373,8 @@ class St1IntegrationTest {
         assertThat(offered).isTrue();
         // Paso summoned Zula (Fhalid as its material); Flureteus summoned the other Fhalid free and joined an ally
         assertThat(host.getField()).contains(zula, otherFhalid).doesNotContain(flureteus);
-        assertThat(EffectEngine.inFrontLine(otherFhalid)).isTrue();
+        // Its text names no line: by effect, into the Retaguardia
+        assertThat(EffectEngine.inFrontLine(otherFhalid)).isFalse();
         assertThat(host.getField().stream().flatMap(c -> c.getMaterials().stream())).contains(flureteus);
     }
 

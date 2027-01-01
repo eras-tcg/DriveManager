@@ -124,7 +124,7 @@
     "id" : "flamagon:hereda-todos-los-turnos",
     "moment" : "ON_EVENT",
     "label" : "Todos Los Turnos",
-    "text" : "Heredado de Flamagón: si algún enemigo es destruido por tus efectos, puedes tomar 1 carta Verde de tus tributos.",
+    "text" : "Heredado de Flamagón: una vez por turno: si algún enemigo es destruido por tus efectos, puedes tomar 1 carta Verde de tus tributos.",
     "steps" : [ {
       "type" : "Do",
       "action" : {
@@ -157,6 +157,6 @@
       "cause" : "effect"
     },
     "sourceZone" : "field",
-    "limit" : "NONE"
+    "limit" : "ONCE_PER_TURN"
   } ]
 }

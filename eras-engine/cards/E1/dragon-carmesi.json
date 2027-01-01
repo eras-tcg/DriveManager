@@ -91,7 +91,7 @@
     "id" : "dragon-carmesi:hereda-al-atacar",
     "moment" : "ON_ATTACK",
     "label" : "Al Atacar",
-    "text" : "Heredado de Dragón Carmesí: puedes enviar 5 de tus tributos [dragón] al fondo de tu mazo; esta carta gana Letalidad 1 hasta el final del ataque.",
+    "text" : "Heredado de Dragón Carmesí: una vez por turno: puedes enviar 5 de tus tributos [dragón] al fondo de tu mazo; esta carta gana Letalidad 1 hasta el final del ataque.",
     "cost" : [ {
       "type" : "Do",
       "action" : {
@@ -139,7 +139,7 @@
       }
     } ],
     "sourceZone" : "field",
-    "limit" : "NONE"
+    "limit" : "ONCE_PER_TURN"
   } ],
   "requirement" : {
     "summoner": {

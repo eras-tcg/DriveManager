@@ -5,7 +5,7 @@
     "moment" : "ON_SUMMON",
     "mandatory" : true,
     "label" : "En Invocación",
-    "text" : "Mira las primeras 5 cartas de tu mazo: de ellas toma hasta 3 cartas Azules o [autómata]. Envía el resto al fondo de tu mazo. Luego: tributa 2 cartas de tu mano.",
+    "text" : "Mira las primeras 5 cartas de tu mazo: de ellas toma hasta 2 criaturas Azules y hasta 1 estructura Azul. Envía el resto al fondo de tu mazo. Luego: tributa 2 cartas de tu mano.",
     "steps" : [ {
       "type" : "Do",
       "action" : {
@@ -24,14 +24,37 @@
           "owner" : "YOU",
           "filter" : {
             "colors" : [ "B" ],
-            "classes" : [ "autómata" ]
+            "cardType" : "creature"
           },
           "min" : {
             "type" : "Fixed"
           },
           "max" : {
             "type" : "Fixed",
-            "value" : 3
+            "value" : 2
+          },
+          "self" : "ANY",
+          "mode" : "CHOOSE"
+        },
+        "to" : "hand"
+      }
+    }, {
+      "type" : "Do",
+      "action" : {
+        "type" : "Move",
+        "cards" : {
+          "zones" : "looked",
+          "owner" : "YOU",
+          "filter" : {
+            "colors" : [ "B" ],
+            "cardType" : "structure"
+          },
+          "min" : {
+            "type" : "Fixed"
+          },
+          "max" : {
+            "type" : "Fixed",
+            "value" : 1
           },
           "self" : "ANY",
           "mode" : "CHOOSE"

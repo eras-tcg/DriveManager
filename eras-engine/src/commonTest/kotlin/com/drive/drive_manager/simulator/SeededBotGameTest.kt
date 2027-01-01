@@ -69,16 +69,25 @@ class SeededBotGameTest {
          * (designer ruling). Huevo De Dragón's "envía esta carta activa a tu descarte para invocar 1 [dragón] nivel 1 de tus
          * tributos" was sent to the discard with nothing to summon; now the bot keeps it and uses it later to summon Flamagón,
          * and the game plays otherwise from there.
+         * 2027-01-01, the cards follow their current text: the inherited effects of Saildreik, Ddraig and Flamagón are "una vez
+         * por turno". Each game found by putting each changed card back on its own.
+         * st1-st2-11 (Saildreik alone): at action 107 Dragón Carmesí, reactivated, ends its second attack of the turn, and the
+         * inherited "Al Final Del Ataque" no longer destroys Arc-xioma (eventSeq 267, not 268); 153 actions, not 138, to
+         * the other winner.
+         * lookahead-st1-st2-4 (Ddraig and Flamagón): at action 41 the bot blocks Carmesí's first attack. Carmesí
+         * is active again, but it spent Ddraig's effect on Arc-xioma: the look-ahead foresees no second one and the bot blocks
+         * with Flureteus, not with Zula. Later Wyverno De Pantano does not take a second card in the turn with Flamagón's.
+         * 143 actions, not 137, to the same winner.
          */
         val EXPECTED = mapOf(
-            "st1-st2-11" to "3e3966caa20f28fe",
+            "st1-st2-11" to "2ca1ba719b9b1668",
             "st2-st3-3" to "6a8a783c98e4d319",
             "st1-st3-2" to "f8666a38d52b5d70",
             "st4-st1-1" to "ee66e8ef2e1274c8",
             "st3-st4-2" to "74055e19538b6b46",
             "st3-st4-3" to "b9ed26777d518c77",
             "st3-st4-5" to "92f100a77b5be888",
-            "lookahead-st1-st2-4" to "d639c4292b76fc2a",
+            "lookahead-st1-st2-4" to "5c08f04e7cc82e63",
             "lookahead-st4-st3-6" to "143a1b89ac2e8a72",
         )
     }

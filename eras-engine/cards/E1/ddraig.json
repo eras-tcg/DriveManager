@@ -79,7 +79,7 @@
     "moment" : "ON_ATTACK",
     "mandatory" : true,
     "label" : "Al Atacar",
-    "text" : "Heredado de Ddraig: elige 1 enemigo de fuerza 5 o menos; destrúyelo.",
+    "text" : "Heredado de Ddraig: una vez por turno: elige 1 enemigo de fuerza 5 o menos; destrúyelo.",
     "cost" : [ {
       "type" : "Do",
       "action" : {
@@ -126,7 +126,7 @@
       }
     } ],
     "sourceZone" : "field",
-    "limit" : "NONE"
+    "limit" : "ONCE_PER_TURN"
   } ],
   "requirement" : {
     "summoner": {
