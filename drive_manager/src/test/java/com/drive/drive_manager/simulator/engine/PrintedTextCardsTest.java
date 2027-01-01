@@ -278,23 +278,25 @@ class PrintedTextCardsTest extends CardBatchSupport {
     }
 
     @Test
-    void cofreMimicoDestroysOnlyWhenSummonedByItsOwnEffect() {
+    void cofreMimicoIsSummonedIntoTheRetaguardiaFromWhereItReachesNoEnemy() {
         CardSlot enemy = onField(guest, card("en", "Enemigo", 1, 1, "R"), FRONT);
         CardSlot cofre = withClasses(card("cm", "Cofre Mímico", 1, 1, "P"), "bestia", "mímico");
         // A normal summon does nothing
         summon(cofre);
         drain();
         assertThat(guest.getField()).contains(enemy);
-        // Tributed from the lives: summoned, then the level 1 enemy may be destroyed
+        // Tributed from the lives: summoned into the Retaguardia, as its text names no line (designer ruling 2027-01-01). From
+        // there it cannot affect enemies (rule 4.0.6.2): nobody is asked for, and the level 1 enemy stays
         host.getField().remove(cofre);
         host.getTributeZone().add(cofre);
         EffectEngine.record(room, GameEvent.TRIBUTE, "host", cofre, "lifeStack", "tributeZone", null, new java.util.HashMap<>(), null);
         Chain.advance(room);
         accept(cofre);
-        answer("en");
         drain();
         assertThat(host.getField()).contains(cofre);
-        assertThat(guest.getField()).doesNotContain(enemy);
+        assertThat(EffectEngine.inFrontLine(cofre)).isFalse();
+        assertThat(room.getPrompt()).isNull();
+        assertThat(guest.getField()).contains(enemy);
     }
 
     @Test

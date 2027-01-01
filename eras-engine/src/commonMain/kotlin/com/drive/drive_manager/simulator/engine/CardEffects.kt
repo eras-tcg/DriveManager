@@ -191,7 +191,8 @@ object CardEffects {
                 if (r is Reaction.AttacksBeforeAscended) rules.add("declara ataque antes de ser ascendida")
                 if (r is Reaction.GainBeforeAscended) rules.add("gana " + r.keyword + " antes de ser ascendida")
                 if (r is Reaction.EnemyAsTypeForRequirement) rules.add("puede usar un enemigo como [" + r.asType + "] para su Requerimiento")
-                if (r is AllyRemovalSummon) rules.add("se invoca especialmente en lugar de que un aliado sea removido")
+                if (r is AllyRemovalSummon) rules.add(if (r.replacement?.cost == ReplacementCost.TRIBUTE_TWO_RESOURCES_TO_PLAY)
+                    "En Mano: se juega tributando 2 recursos de un aliado que va a ser removido" else "se invoca especialmente en lugar de que un aliado sea removido")
                 if (r is AllyGuard) rules.add("evita que sus aliados sean removidos por efecto oponente")
                 if (r is Reaction.TributesInsteadOfDamage) rules.add("se tributa con 2 [retador] en lugar de recibir daño")
                 if (r is DamageReplacement) rules.add("se invoca en lugar de recibir " + r.maxDamage + " o menos de daño")
@@ -388,6 +389,11 @@ object CardEffects {
         MATERIALS_TO_BACK,
         /** "puede tributar los recursos de esta carta" before it is removed (a reaction: it is still removed; they do not go to the Descarte). */
         RESOURCES_TO_TRIBUTES_BEFORE,
+        /**
+         * "puedes tributar 2 de sus recursos para jugar esta carta sin pagar su coste": a utility of the hand ([AllyRemovalSummon]) played before
+         * the ally is removed (a reaction: it is still removed; the utility's "En Juego" chains afterwards, as any triggered effect).
+         */
+        TRIBUTE_TWO_RESOURCES_TO_PLAY,
         /** "en su lugar, puede invocar especialmente esta carta": a regular special summon of another card with the ally as summoner. */
         ALLY_SPECIAL_SUMMON,
         /** "en su lugar, puedes tributar 1 material de esta carta y sacrificar 1 [filtro] bajo tu control" (resourceFilter: what is sacrificed). */
@@ -444,7 +450,8 @@ object CardEffects {
         /** "en su lugar": the removal does not happen. A reaction (MATERIALS_TO_BACK, RESOURCES_TO_TRIBUTES_BEFORE) happens before it, and the removal goes on. */
         fun instead(): Boolean {
             return cost != ReplacementCost.MATERIALS_TO_BACK && cost != ReplacementCost.RESOURCES_TO_TRIBUTES_BEFORE &&
-                    cost != ReplacementCost.RESOURCE_TRIBUTED_ANOTHER_TO_HAND && cost != ReplacementCost.RESOURCE_TO_BACK_WITH_OTHERS
+                    cost != ReplacementCost.RESOURCE_TRIBUTED_ANOTHER_TO_HAND && cost != ReplacementCost.RESOURCE_TO_BACK_WITH_OTHERS &&
+                    cost != ReplacementCost.TRIBUTE_TWO_RESOURCES_TO_PLAY
         }
     }
 
@@ -481,6 +488,10 @@ object CardEffects {
         else cards.traits.valueOr(nameOf(card.cardName), CardTraits.NONE)
     }
 
+    /**
+     * What a card that is not on the field does as an ally is about to be removed: it is special summoned instead (the ruling above), or, with
+     * [ReplacementCost.TRIBUTE_TWO_RESOURCES_TO_PLAY], a utility played before the removal goes on (`reduce` is not used).
+     */
     @JvmRecord
     data class AllyRemovalSummon(val zone: String?, val ally: CardFilter?, val reduce: Int, val replacement: Replacement?) : Reaction
 

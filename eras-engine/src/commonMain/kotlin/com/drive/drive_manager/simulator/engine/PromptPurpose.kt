@@ -37,7 +37,7 @@ enum class PromptPurpose {
     REPLACE_SUMMON,
     /** What pays a guard of allies (Albert Collier): 1 material of it and 1 card to sacrifice. */
     REPLACE_GUARD,
-    /** Sarkhydrax: the Recurso tributed and the one taken before the removal. */
+    /** Before the removal: the Recurso tributed and the one taken (Sarkhydrax), or the 2 tributed to play a utility of the hand (`summonerId`). */
     REPLACE_RESOURCES,
     /** Carnirex: the ally sacrificed to summon it ("summon-sacrifice|card|ally or -"). */
     SUMMON_SACRIFICE,
