@@ -287,4 +287,220 @@ class T12HydrasCardsTest extends CardBatchSupport {
         // Tenacidad 1, Leviadra 2 - 1 - 1
         assertThat(gems()).isEqualTo(8 - 1);
     }
+
+    // En Mano: "cuando un aliado fuera a ser removido: puedes tributar 2 de sus recursos para jugar esta carta sin pagar su coste"
+
+    private CardSlot tenacidadInHand(String id) {
+        CardSlot c = utility(id, "Tenacidad de Hydra", 1, "G");
+        c.setLevel(3);
+        host.getHand().add(c);
+        return c;
+    }
+
+    /** An ally of the host with that many Recursos ("<id>r0"…), in the Línea frontal. */
+    private CardSlot allyWith(String id, int resources) {
+        CardSlot ally = onField(host, hydra(id, "Aliado " + id, 3, 3, 3));
+        for (int i = 0; i < resources; i++) ally.getResources().add(card(id + "r" + i, "Recurso " + id + i, 1, 1, "G"));
+        return ally;
+    }
+
+    private void destroyedByTheOpponent(CardSlot... allies) {
+        for (CardSlot ally : allies) Removals.destroy(room, ally, host, false, EffectEngine.CAUSE_EFFECT, "guest", null, null);
+        Chain.advance(room);
+    }
+
+    private boolean offered(CardSlot tenacidad) {
+        Prompt p = room.getPrompt();
+        return p != null && PromptPurpose.REPLACE.is(p.getPurpose()) && p.getPlayerId().equals("host")
+                && p.getEffects().stream().anyMatch(e -> e.sourceId().equals(tenacidad.getInstanceId()));
+    }
+
+    /** The times a card was played, sent or destroyed, in the order of the game's history. */
+    private int seqOf(String type, CardSlot card) {
+        for (int i = 0; i < room.getTimeline().size(); i++) {
+            GameEvent e = room.getTimeline().get(i);
+            if (type.equals(e.getType()) && card.getInstanceId().equals(e.getCardInstanceId())) return i;
+        }
+        return -1;
+    }
+
+    @Test
+    void tenacidadFromTheHandIsPlayedFreeForTwoRecursosAndTheAllyIsStillRemoved() {
+        CardSlot ally = allyWith("a", 2);
+        CardSlot summoner = onField(host, hydra("s2", "Dos", 2, 2, 4), BACK);
+        CardSlot levi = leviadra("lv");
+        levi.setSpecialCost(2);
+        host.getTributeZone().add(levi);
+        CardSlot tenacidad = tenacidadInHand("tn");
+        destroyedByTheOpponent(ally);
+        assertThat(offered(tenacidad)).isTrue();
+        answer(room.getPrompt(), room.getPrompt().getValidIds().get(0));
+        // The Recursos to the Tributos, not to the Descarte with the ally, which is removed before the "En Juego" resolves
+        assertThat(host.getTributeZone()).extracting(CardSlot::getInstanceId).contains("ar0", "ar1");
+        assertThat(host.getField()).doesNotContain(ally);
+        assertThat(host.getDiscardPile()).contains(ally);
+        assertThat(seqOf(GameEvent.PLAY, tenacidad)).isNotNegative().isLessThan(seqOf(GameEvent.DESTROY, ally));
+        assertThat(gems()).isEqualTo(8);
+        if (room.getPrompt().getEffects() != null) accept(tenacidad);
+        answer("lv");
+        assertThat(room.getPrompt().getValidIds()).doesNotContain("a");
+        answer("s2");
+        stayBack();
+        settle();
+        assertThat(host.getField()).contains(levi).doesNotContain(tenacidad);
+        assertThat(host.getDiscardPile()).contains(tenacidad);
+        // Only Leviadra: 2 - 1 - 1
+        assertThat(gems()).isEqualTo(8);
+    }
+
+    @Test
+    void tenacidadLetsItsOwnerChooseTheTwoRecursosWhenThereAreMore() {
+        CardSlot ally = allyWith("a", 3);
+        CardSlot tenacidad = tenacidadInHand("tn");
+        destroyedByTheOpponent(ally);
+        answer(room.getPrompt(), room.getPrompt().getValidIds().get(0));
+        Prompt p = room.getPrompt();
+        assertThat(PromptPurpose.REPLACE_RESOURCES.is(p.getPurpose())).isTrue();
+        assertThat(p.getMin()).isEqualTo(2);
+        assertThat(p.getMax()).isEqualTo(2);
+        assertThat(Answers.answer(room, "host", p.getId(), List.of("ar0", "ar0"), List.of())).isNotNull();
+        assertThat(host.getHand()).contains(tenacidad);
+        answer(room.getPrompt(), "ar0", "ar2");
+        settle();
+        assertThat(host.getTributeZone()).extracting(CardSlot::getInstanceId).contains("ar0", "ar2").doesNotContain("ar1");
+        assertThat(host.getDiscardPile()).extracting(CardSlot::getInstanceId).contains("ar1", "a", "tn");
+    }
+
+    @Test
+    void tenacidadIsNotOfferedWithFewerThanTwoRecursos() {
+        CardSlot ally = allyWith("a", 1);
+        CardSlot tenacidad = tenacidadInHand("tn");
+        destroyedByTheOpponent(ally);
+        settle();
+        assertThat(host.getHand()).contains(tenacidad);
+        assertThat(host.getDiscardPile()).contains(ally);
+        assertThat(room.getTimeline()).noneMatch(e -> GameEvent.PLAY.equals(e.getType()));
+    }
+
+    @Test
+    void tenacidadIsNotOfferedWhenItsEnJuegoWasAlreadyUsedThisTurn() {
+        play(utility("t0", "Tenacidad de Hydra", 1, "G"));
+        settle();
+        CardSlot ally = allyWith("a", 2);
+        CardSlot tenacidad = tenacidadInHand("tn");
+        destroyedByTheOpponent(ally);
+        assertThat(offered(tenacidad)).isFalse();
+        assertThat(host.getHand()).contains(tenacidad);
+        assertThat(host.getDiscardPile()).contains(ally);
+    }
+
+    @Test
+    void tenacidadDeclinedStaysInTheHandAndTheAllyIsRemovedWithItsRecursos() {
+        CardSlot ally = allyWith("a", 2);
+        CardSlot tenacidad = tenacidadInHand("tn");
+        destroyedByTheOpponent(ally);
+        assertThat(offered(tenacidad)).isTrue();
+        answer(room.getPrompt());
+        settle();
+        assertThat(host.getHand()).contains(tenacidad);
+        assertThat(host.getTributeZone()).isEmpty();
+        assertThat(host.getDiscardPile()).extracting(CardSlot::getInstanceId).contains("a", "ar0", "ar1");
+    }
+
+    @Test
+    void tenacidadReactsToAnAllyDestroyedInAClashOnTheOpponentsTurn() {
+        CardSlot ally = allyWith("a", 2);
+        ally.setTapped(true);
+        CardSlot tenacidad = tenacidadInHand("tn");
+        onField(guest, enemy("en", 9));
+        room.setCurrentTurnUserId("guest");
+        room.setSharedCounter(0);
+        assertThat(CombatRules.attackByPlayer(room, "guest", "en", "a")).isNull();
+        for (int i = 0; i < 20 && !offered(tenacidad) && room.getCombat() != null; i++) {
+            if (room.getPrompt() == null) Chain.advance(room);
+            else answer(room.getPrompt());
+        }
+        assertThat(offered(tenacidad)).isTrue();
+        answer(room.getPrompt(), room.getPrompt().getValidIds().get(0));
+        settle();
+        assertThat(room.getCombat()).isNull();
+        assertThat(room.getPendingRemovals()).isEmpty();
+        assertThat(host.getTributeZone()).extracting(CardSlot::getInstanceId).contains("ar0", "ar1");
+        assertThat(host.getDiscardPile()).contains(ally, tenacidad);
+    }
+
+    @Test
+    void tenacidadReactsToAnAllyReturnedToTheHand() {
+        CardSlot ally = allyWith("a", 2);
+        CardSlot tenacidad = tenacidadInHand("tn");
+        assertThat(Removals.deferRemoval(room, ally, host, false, EffectEngine.CAUSE_EFFECT, "guest", null, null)).isTrue();
+        Chain.advance(room);
+        assertThat(offered(tenacidad)).isTrue();
+        answer(room.getPrompt(), room.getPrompt().getValidIds().get(0));
+        settle();
+        assertThat(host.getHand()).contains(ally);
+        assertThat(host.getTributeZone()).extracting(CardSlot::getInstanceId).contains("ar0", "ar1");
+        assertThat(host.getDiscardPile()).contains(tenacidad);
+    }
+
+    @Test
+    void twoCopiesOfTenacidadOnlyOneIsPlayedAsTheyShareTheLimit() {
+        CardSlot first = allyWith("a", 4);
+        CardSlot second = allyWith("b", 2);
+        CardSlot t1 = tenacidadInHand("t1");
+        CardSlot t2 = tenacidadInHand("t2");
+        destroyedByTheOpponent(first, second);
+        assertThat(offered(t1)).isTrue();
+        assertThat(offered(t2)).isTrue();
+        String id = room.getPrompt().getEffects().stream().filter(e -> e.sourceId().equals("t1")).findFirst().orElseThrow().effectId();
+        answer(room.getPrompt(), id);
+        answer(room.getPrompt(), "ar0", "ar1");
+        settle();
+        // The other copy could never activate its "En Juego" this turn: it is not offered, for this ally nor the next
+        assertThat(host.getHand()).containsExactly(t2);
+        assertThat(host.getDiscardPile()).contains(first, second, t1);
+        assertThat(host.getTributeZone()).extracting(CardSlot::getInstanceId).containsExactlyInAnyOrder("ar0", "ar1");
+    }
+
+    @Test
+    void afterTenacidadTheAllyCanStillBeSavedByAnotherReaction() {
+        CardSlot ally = allyWith("a", 2);
+        CardSlot guard = onField(host, card("gd", "Guardián", 1, 1, "G"));
+        guard.setKeywords(new java.util.ArrayList<>(List.of("Protección [hydra]")));
+        CardSlot tenacidad = tenacidadInHand("tn");
+        destroyedByTheOpponent(ally);
+        assertThat(offered(tenacidad)).isTrue();
+        assertThat(room.getPrompt().getEffects()).hasSize(2);
+        answer(room.getPrompt(), "tenacidad-de-hydra:en-mano@tn");
+        assertThat(room.getPrompt().getEffects()).extracting(Prompt.OfferedEffect::effectId).containsExactly("proteccion@gd");
+        answer(room.getPrompt(), "proteccion@gd");
+        settle();
+        assertThat(host.getField()).contains(ally);
+        assertThat(ally.getResources()).isEmpty();
+        assertThat(host.getDiscardPile()).contains(guard, tenacidad);
+    }
+
+    @Test
+    void theBotAnswersTenacidadWithoutGettingStuck() {
+        for (int resources : new int[] {2, 4}) {
+            setUpTable();
+            CardSlot ally = allyWith("a", resources);
+            CardSlot tenacidad = tenacidadInHand("tn");
+            host.getTributeZone().add(leviadra("lv"));
+            onField(host, hydra("s2", "Dos", 2, 2, 4), BACK);
+            destroyedByTheOpponent(ally);
+            assertThat(offered(tenacidad)).isTrue();
+            var bot = new com.drive.drive_manager.simulator.bot.HeuristicBot();
+            for (int i = 0; i < 20 && room.getPrompt() != null; i++) {
+                Prompt p = room.getPrompt();
+                var move = bot.next(room, p.getPlayerId());
+                assertThat(move).as(p.getTitle()).isNotNull();
+                List<String> chosen = move.getStringList("chosen");
+                assertThat(Answers.answer(room, p.getPlayerId(), p.getId(), chosen, List.of())).as(p.getTitle()).isNull();
+            }
+            assertThat(room.getPrompt()).isNull();
+            assertThat(room.getPendingRemovals()).isEmpty();
+            assertThat(host.getField()).doesNotContain(ally);
+        }
+    }
 }

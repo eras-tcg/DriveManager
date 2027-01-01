@@ -145,5 +145,23 @@
       "sourceZone": "field",
       "limit": "ONCE_PER_TURN_BETWEEN_COPIES"
     }
+  ],
+  "reactions": [
+    {
+      "type": "AllyRemovalSummon",
+      "zone": "hand",
+      "ally": {
+        "cardType": "creature"
+      },
+      "replacement": {
+        "type": "Replacement",
+        "id": "tenacidad-de-hydra:en-mano",
+        "label": "En Mano",
+        "text": "Cuando un aliado fuera a ser removido: puedes tributar 2 de sus recursos para jugar esta carta sin pagar su coste.",
+        "limit": "NONE",
+        "cost": "TRIBUTE_TWO_RESOURCES_TO_PLAY",
+        "resourceFilter": {}
+      }
+    }
   ]
 }

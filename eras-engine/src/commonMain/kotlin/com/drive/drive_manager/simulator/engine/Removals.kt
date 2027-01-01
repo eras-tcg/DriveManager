@@ -312,13 +312,19 @@ object Removals {
         // "cuando algún aliado fuera a ser removido: en su lugar, puede invocar especialmente esta carta" (EXO-91 from the Tributos, SARS-2 from the hand)
         if ("creature" == card.cardType) {
             for (z in frozenListOf("hand", "tributeZone")) {
-                for (c in zone(owner, z)) {
+                // A copy: whether a utility can be played is tried with it out of the hand for a moment (Chain.cannotActivateOnPlay)
+                for (c in ArrayList(zone(owner, z))) {
                     val s = CardEffects.allyRemovalSummon(c)
                     if (s == null || s.zone != z || !s.ally!!.matches(card)) continue
                     val r = s.replacement!!
                     // "cuando algún aliado fuera a ser destruido"
                     if (r.destroyOnly && !destroy) continue
                     if (Limit.spent(r.limit, room.usedThisTurn, replacementKey(owner, c, r))) continue
+                    // "puedes tributar 2 de sus recursos para jugar esta carta sin pagar su coste" (Tenacidad de Hydra)
+                    if (r.cost == CardEffects.ReplacementCost.TRIBUTE_TWO_RESOURCES_TO_PLAY) {
+                        if (canPlayBeforeRemoval(room, owner, c, card)) options.add(ReplacementOption(r.id + "@" + c.instanceId, c, r, r.label, r.text))
+                        continue
+                    }
                     if (!SpecialSummons.canSummonInsteadOfRemoval(room, owner, c, card, s.reduce)) continue
                     options.add(ReplacementOption(r.id + "@" + c.instanceId, c, r, r.label,
                         r.text + " " + name(card) + " es su invocador."))
@@ -353,6 +359,28 @@ object Removals {
         return options
     }
 
+    /**
+     * A utility of the hand can be played for 2 Recursos of the ally about to be removed: as any utility, only if its "En Juego" can be
+     * activated. Not while another copy waits on the field to activate it, when copies share its limit: this one never could.
+     */
+    private fun canPlayBeforeRemoval(room: GameRoom, owner: PlayerState, card: CardSlot, ally: CardSlot): Boolean {
+        if (ally.resources!!.size < 2 || Chain.cannotActivateOnPlay(room, owner.userId, card) != null) return false
+        val shared = CardEffects.of(card).any { s -> s.moment == EffectScript.Moment.ON_PLAY && s.limit?.betweenCopies == true }
+        return !shared || owner.field.none { c -> c.cardName == card.cardName }
+    }
+
+    /** Those 2 Recursos go to the Tributos and the utility is played free. The removal stays pending: what else may react to it is asked next. */
+    private fun playBeforeRemoval(room: GameRoom, player: PlayerState, ally: CardSlot, card: CardSlot, paid: List<CardSlot>) {
+        for (c in paid) {
+            ally.resources!!.remove(c)
+            c.faceDown = false
+            player.tributeZone.add(c)
+            record(room, GameEvent.TRIBUTE, player.userId, c, "resources", "tributeZone", null, frozenMapOf<String, Any?>("byCard", card.instanceId),
+                player.username + " tributa " + name(c) + " de los recursos de " + name(ally) + " (" + name(card) + ")")
+        }
+        Summons.play(room, player, card, 0, null, null, null)
+    }
+
     /** The replacement may be used now: the removal it speaks of, by whom, whose turn, and its limit (counted on `holder`, the card that has it). */
     private fun applies(room: GameRoom, owner: PlayerState, holder: CardSlot, r: CardEffects.Replacement, destroy: Boolean, byOpponent: Boolean): Boolean {
         if (r.destroyOnly && !destroy) return false
@@ -376,7 +404,8 @@ object Removals {
         // "cuando esta carta fuera a ser destruida: en su lugar puedes tributar 1 de sus materiales y un aliado [ente]" (its own)
         CardEffects.ReplacementCost.GUARD_MATERIAL_AND_SACRIFICE ->
             card.materials!!.isNotEmpty() && owner.field.any { c -> c !== card && r.resourceFilter!!.matches(c) }
-        CardEffects.ReplacementCost.ALLY_SPECIAL_SUMMON, CardEffects.ReplacementCost.RESOURCE_TO_BACK_WITH_OTHERS -> false
+        CardEffects.ReplacementCost.ALLY_SPECIAL_SUMMON, CardEffects.ReplacementCost.RESOURCE_TO_BACK_WITH_OTHERS,
+        CardEffects.ReplacementCost.TRIBUTE_TWO_RESOURCES_TO_PLAY -> false
         CardEffects.ReplacementCost.RESOURCE_TRIBUTED_ANOTHER_TO_HAND -> card.resources!!.size >= 2
         CardEffects.ReplacementCost.ALLY_TO_LIFE_FACE_DOWN -> owner.field.any { c -> c !== card && "creature" == c.cardType }
         CardEffects.ReplacementCost.TAP_STRUCTURE -> tappableStructures(owner).isNotEmpty()
@@ -464,6 +493,15 @@ object Removals {
                     player.username + " coloca " + name(m) + " (material de " + name(card) + ") en su retaguardia")
             }
             executeRemoval(room, pending, player, card)
+            return null
+        }
+        // The utility of the hand (`summonerId`) played for 2 of the ally's Recursos
+        val played = if (PromptPurpose.REPLACE_RESOURCES.`is`(prompt.purpose)) find(player.hand, prompt.summonerId) else null
+        if (played != null && card != null) {
+            val paid = picks.distinct().mapNotNull { id -> find(card.resources, id) }
+            if (paid.size != 2) return "Elige 2 recursos de " + name(card)
+            room.prompt = null
+            playBeforeRemoval(room, player, card, played, paid)
             return null
         }
         if (PromptPurpose.REPLACE_RESOURCES.`is`(prompt.purpose)) {
@@ -677,6 +715,21 @@ object Removals {
                 room.pendingRemovals.removeAt(0)
                 log(room, name(card) + " no es removida: en su lugar, invoca especialmente a " + name(chosen.source), null)
                 SpecialSummons.summonInsteadOfRemoval(room, player, chosen.source, card)
+                return null
+            }
+            CardEffects.ReplacementCost.TRIBUTE_TWO_RESOURCES_TO_PLAY -> {
+                if (card.resources!!.size == 2) {
+                    playBeforeRemoval(room, player, card, chosen.source, ArrayList(card.resources!!))
+                    return null
+                }
+                // Which 2 are chosen next; the removal stays pending until then
+                rulesPrompt(room, player.userId, PromptPurpose.REPLACE_RESOURCES.id(), name(chosen.source) + " · " + r.label,
+                    "Tributa 2 recursos de " + name(card) + " para jugar " + name(chosen.source) + " sin pagar su coste; luego " + name(card)
+                            + " es " + (if (pending.destroy) "destruida." else "removida."), "Tributar", card.resources, card.resources)
+                room.prompt!!.min = 2
+                room.prompt!!.max = 2
+                room.prompt!!.subjectId = card.instanceId
+                room.prompt!!.summonerId = chosen.source.instanceId
                 return null
             }
             CardEffects.ReplacementCost.TRIBUTE_TWO_MATERIALS -> {
