@@ -148,6 +148,12 @@ class LocalMatchTest {
 
     companion object {
         /**
+         * 2027-01-01, the three maps for st2-st3-2: the cards follow their current text, and the effect Ddraig gives is "una vez
+         * por turno". The first message that changes is the 78th: the bot attacks with Buratán, not with Bajmut Pútrido
+         * (`combat.attackerId`). It is the first decision whose look-ahead meets the limit: Dragón Volcánico (Ddraig as
+         * Recurso) attacks, reactivates by its own effect and attacks again, and Ddraig's no longer destroys a second
+         * creature. The texts of Ddraig's and Flamagón's effects in the prompts change too («una vez por turno: …»).
+         *
          * 2026-12-13, EXPECTED and EXPECTED_WITH_LINKS for st1-st1-1, st2-st3-2 and st4-st1-3 (approved by the owner): a TAP event's data names the card
          * whose effect exhausted ("byCard", as a TRIBUTE's already did) and marks an exhaust paid as a cost ("byCost": not
          * "agotada por efecto", designer ruling). Compared message by message with the keys byCard, byEffect and byCost left
@@ -191,7 +197,7 @@ class LocalMatchTest {
         /** LocalMatch.result() at the end of each game: taken on the JVM; JavaScript must give the same. */
         val EXPECTED_RESULT = mapOf(
             "st1-st1-1-easy" to "{\"status\":\"POST_GAME\",\"gamesEnded\":1,\"winnerId\":\"bot\",\"endReason\":\"lives\",\"turns\":13,\"digest\":\"5b0933b455313aaf\"}",
-            "st2-st3-2-easy" to "{\"status\":\"POST_GAME\",\"gamesEnded\":1,\"winnerId\":\"local-player\",\"endReason\":\"lives\",\"turns\":15,\"digest\":\"ca4fdf42b44ad9e4\"}",
+            "st2-st3-2-easy" to "{\"status\":\"POST_GAME\",\"gamesEnded\":1,\"winnerId\":\"local-player\",\"endReason\":\"lives\",\"turns\":17,\"digest\":\"7cfb9cdca9eb552a\"}",
             "st4-st1-3-easy" to "{\"status\":\"POST_GAME\",\"gamesEnded\":1,\"winnerId\":\"bot\",\"endReason\":\"lives\",\"turns\":16,\"digest\":\"3b3f98778597cf30\"}",
             "st3-st4-5-normal" to "{\"status\":\"POST_GAME\",\"gamesEnded\":1,\"winnerId\":\"local-player\",\"endReason\":\"lives\",\"turns\":14,\"digest\":\"ae50163d99ccc0f0\"}",
         )
@@ -202,7 +208,7 @@ class LocalMatchTest {
          */
         val EXPECTED_WITH_LINKS = mapOf(
             "st1-st1-1-easy" to "07d397c62b5b08dc",
-            "st2-st3-2-easy" to "2b6f9050b339057e",
+            "st2-st3-2-easy" to "299a295b0986eb2a",
             // 2026-11-30: only the card texts changed («Una vez por turno: …» in 15 end-of-turn cards; approved by the owner)
             "st4-st1-3-easy" to "88fa15c675cc841e",
             // 2026-11-30: only the card texts changed («Una vez por turno: …» in 15 end-of-turn cards; approved by the owner)
@@ -212,7 +218,7 @@ class LocalMatchTest {
         /** Taken on the JVM; JavaScript must give the same. */
         val EXPECTED = mapOf(
             "st1-st1-1-easy" to "b57ec25747a3a033",
-            "st2-st3-2-easy" to "a9799e4089926a68",
+            "st2-st3-2-easy" to "1ca55ec8c03fb2a5",
             // 2026-11-30: only the card texts changed («Una vez por turno: …» in 15 end-of-turn cards; approved by the owner)
             "st4-st1-3-easy" to "f9e80e87eb86fa94",
             "st3-st4-5-normal" to "21d09f16946c6bde",
