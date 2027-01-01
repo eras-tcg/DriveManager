@@ -6,7 +6,7 @@
       "moment" : "ON_PLAY",
       "mandatory" : true,
       "label" : "En Juego",
-      "text" : "Agota esta carta. Luego, puedes tomar 1 carta Verde de tus tributos.",
+      "text" : "Agota esta carta. Luego: puedes tomar 1 carta Verde de tus tributos.",
       "steps" : [
         {
           "type" : "Do",
@@ -63,7 +63,7 @@
       "id" : "brote-vigoroso:turno-aliado",
       "moment" : "ACTIVATED",
       "label" : "Turno Aliado",
-      "text" : "Puedes enviar esta carta activa a tu descarte para jugar 1 estructura Verde de tu mano pagando su coste.",
+      "text" : "Puedes enviar esta carta activa a tu descarte para jugar 1 estructura Verde de tu mano reduciendo su coste en 1.",
       "steps" : [
         {
           "type" : "IfPossible"
@@ -115,7 +115,8 @@
               "mode" : "CHOOSE"
             },
             "reduce" : {
-              "type" : "Fixed"
+              "type" : "Fixed",
+              "value" : 1
             },
             "required" : true
           }

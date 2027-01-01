@@ -210,32 +210,105 @@ class E13NewCardsTest extends CardBatchSupport {
 
     @Test
     void broteVigorosoExhaustsItselfAndMayTakeAGreenCardFromTheTributes() {
-        host.getTributeZone().addAll(List.of(card("g1", "Verde", 1, 1, "G"), card("b1", "Azul", 1, 1, "B")));
-        CardSlot brote = structure("bv", "Brote Vigoroso", 0, "G");
-        play(brote);
-        if (room.getPrompt() != null && room.getPrompt().getValidIds().contains("bv") && !room.getPrompt().getValidIds().contains("g1")) accept(brote);
-        assertThat(room.getPrompt().getValidIds()).containsExactly("g1");
-        // "puedes": none taken is fine
-        answer();
-        assertThat(brote.isTapped()).isTrue();
-        assertThat(host.getHand()).extracting(CardSlot::getInstanceId).doesNotContain("g1");
+        for (boolean takes : new boolean[]{true, false}) {
+            setUpTable();
+            host.getTributeZone().addAll(List.of(card("g1", "Verde", 1, 1, "G"), card("g2", "Verde Dos", 1, 1, "G"), card("b1", "Azul", 1, 1, "B")));
+            CardSlot brote = structure("bv", "Brote Vigoroso", 1, "G");
+            int before = gems();
+            play(brote);
+            assertThat(gems()).isEqualTo(before - 1);
+            // Exhausted first, then "puedes": one Green card, or none
+            assertThat(brote.isTapped()).isTrue();
+            assertThat(room.getPrompt().getValidIds()).containsExactlyInAnyOrder("g1", "g2");
+            assertThat(room.getPrompt().getMin()).isZero();
+            assertThat(room.getPrompt().getMax()).isEqualTo(1);
+            if (takes) answer("g1");
+            else answer();
+            drain();
+            assertThat(host.getHand()).extracting(CardSlot::getInstanceId).containsExactlyElementsOf(takes ? List.of("g1") : List.of());
+            assertThat(brote.isTapped()).isTrue();
+        }
     }
 
     @Test
-    void broteVigorosoActiveGoesToTheDiscardToPlayAGreenStructurePayingItsCost() {
-        CardSlot brote = onField(host, structure("bv", "Brote Vigoroso", 0, "G"), BACK);
-        CardSlot green = structure("gs", "Estructura Verde", 2, "G");
-        host.getHand().add(green);
+    void broteVigorosoExhaustsItselfWithNoGreenCardToTake() {
+        host.getTributeZone().add(card("b1", "Azul", 1, 1, "B"));
+        CardSlot brote = structure("bv", "Brote Vigoroso", 1, "G");
+        play(brote);
+        drain();
+        assertThat(brote.isTapped()).isTrue();
+        assertThat(host.getHand()).isEmpty();
+    }
+
+    @Test
+    void broteVigorosoActiveGoesToTheDiscardToPlayAGreenStructureOneCheaper() {
+        // A cost of 0 stays at 0
+        for (int cost = 0; cost <= 3; cost++) {
+            setUpTable();
+            CardSlot brote = onField(host, structure("bv", "Brote Vigoroso", 1, "G"), BACK);
+            CardSlot green = structure("gs", "Estructura Verde", cost, "G");
+            // Neither another color nor another kind of card
+            host.getHand().addAll(List.of(green, structure("rs", "Estructura Roja", 1, "R"), utility("gu", "Utilidad Verde", 1, "G"),
+                    creature("gc", "Criatura Verde", 1, 1, "G", 2)));
+            int before = gems();
+            activate("bv", "brote-vigoroso:turno-aliado");
+            assertThat(room.getPrompt().getValidIds()).containsExactly("gs");
+            answer("gs");
+            drain();
+            assertThat(host.getDiscardPile()).contains(brote);
+            assertThat(host.getField()).contains(green).doesNotContain(brote);
+            assertThat(gems()).as("coste " + cost).isEqualTo(before - Math.max(0, cost - 1));
+        }
+    }
+
+    @Test
+    void broteVigorosoMayPlayAStructureOnlyPayableWithTheReduction() {
+        for (int cost = 3; cost <= 4; cost++) {
+            setUpTable();
+            CardSlot brote = onField(host, structure("bv", "Brote Vigoroso", 1, "G"), BACK);
+            CardSlot green = structure("gs", "Estructura Verde", cost, "G");
+            host.getHand().add(green);
+            // 2 gems can still be paid
+            while (EffectEngine.canPay(room, "host", 3)) room.setSharedCounter(room.getSharedCounter() + gemStep());
+            assertThat(EffectEngine.canPay(room, "host", 2)).isTrue();
+            if (cost == 4) {
+                // Not even with the reduction: it is not offered, and nothing goes to the discard
+                assertThat(activatable("bv", "brote-vigoroso:turno-aliado")).isNull();
+                continue;
+            }
+            int before = gems();
+            activate("bv", "brote-vigoroso:turno-aliado");
+            answer("gs");
+            drain();
+            assertThat(host.getField()).contains(green);
+            assertThat(host.getDiscardPile()).contains(brote);
+            assertThat(gems()).isEqualTo(before - 2);
+        }
+    }
+
+    /** The move of the Contador that takes a gem from the host. */
+    private int gemStep() {
+        int before = gems();
+        int counter = room.getSharedCounter();
+        room.setSharedCounter(counter + 1);
+        int step = gems() < before ? 1 : -1;
+        room.setSharedCounter(counter);
+        return step;
+    }
+
+    @Test
+    void broteVigorosoIsNotOfferedExhaustedNorWithoutAGreenStructureNorInTheOpponentsTurn() {
+        CardSlot brote = onField(host, structure("bv", "Brote Vigoroso", 1, "G"), BACK);
+        host.getHand().addAll(List.of(structure("rs", "Estructura Roja", 1, "R"), utility("gu", "Utilidad Verde", 1, "G")));
+        assertThat(activatable("bv", "brote-vigoroso:turno-aliado")).isNull();
+        host.getHand().add(structure("gs", "Estructura Verde", 2, "G"));
+        assertThat(activatable("bv", "brote-vigoroso:turno-aliado")).isNotNull();
         brote.setTapped(true);
         assertThat(activatable("bv", "brote-vigoroso:turno-aliado")).isNull();
         brote.setTapped(false);
-        int before = gems();
-        activate("bv", "brote-vigoroso:turno-aliado");
-        if (room.getPrompt() != null && room.getPrompt().getValidIds().contains("gs")) answer("gs");
+        TurnActions.passTurn(room, "host");
         drain();
-        assertThat(host.getDiscardPile()).contains(brote);
-        assertThat(host.getField()).contains(green);
-        assertThat(gems()).isEqualTo(before - 2);
+        assertThat(activatable("bv", "brote-vigoroso:turno-aliado")).isNull();
     }
 
     // ------------------------------------------------------------------ Violeta
