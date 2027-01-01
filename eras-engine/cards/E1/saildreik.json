@@ -125,7 +125,7 @@
     "moment" : "ON_ATTACK_END",
     "mandatory" : true,
     "label" : "Al Final Del Ataque",
-    "text" : "Heredado de Saildreik: elige 1 enemigo de fuerza 8 o menos; destrúyelo.",
+    "text" : "Heredado de Saildreik: una vez por turno: elige 1 enemigo de fuerza 8 o menos; destrúyelo.",
     "cost" : [ {
       "type" : "Do",
       "action" : {
@@ -172,7 +172,7 @@
       }
     } ],
     "sourceZone" : "field",
-    "limit" : "NONE"
+    "limit" : "ONCE_PER_TURN"
   } ],
   "requirement" : {
     "summoner": {

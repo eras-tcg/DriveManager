@@ -75,6 +75,7 @@
       "level": 3
     },
     "materials": {
+      "count": 2,
       "level": 3,
       "zones": [
         "field",

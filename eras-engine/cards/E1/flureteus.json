@@ -66,7 +66,7 @@
     "id" : "flureteus:turno-aliado",
     "moment" : "ON_EVENT",
     "label" : "Turno Aliado",
-    "text" : "Si invocas 1 criatura por efecto: puedes invocar 1 criatura [ente] nivel 2 de tus tributos en tu línea frontal sin pagar su coste. Si lo haces: añade esta carta como material a un aliado.",
+    "text" : "Si invocas 1 criatura por efecto: puedes invocar 1 [ente] nivel 2 de tus tributos sin pagar su coste. Si lo haces: añade esta carta como material a un aliado.",
     "steps" : [ {
       "type" : "Do",
       "action" : {
@@ -94,7 +94,6 @@
           "type" : "Fixed",
           "value" : 1000
         },
-        "toFront" : true,
         "required" : true
       }
     }, {

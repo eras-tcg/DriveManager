@@ -4,7 +4,7 @@
     "id" : "hatchkin:tributada",
     "moment" : "ON_EVENT",
     "label" : "En Tributos",
-    "text" : "(1) Si esta carta es tributada, excepto desde tu mano: puedes enviar 5 de tus tributos [dragón] al fondo de tu mazo para colocar esta carta en tu línea frontal agotada.",
+    "text" : "(1) Si esta carta es tributada, excepto desde tu mano: puedes enviar otros 5 [dragón] de tus tributos al fondo de tu mazo para colocar esta carta en tu línea frontal agotada.",
     "steps" : [ {
       "type" : "IfPossible"
     }, {
@@ -25,7 +25,7 @@
             "type" : "Fixed",
             "value" : 5
           },
-          "self" : "ANY",
+          "self" : "EXCLUDE",
           "mode" : "CHOOSE"
         },
         "to" : "deckBottom"

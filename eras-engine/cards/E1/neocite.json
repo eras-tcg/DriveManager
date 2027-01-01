@@ -1,15 +1,98 @@
 {
   "name" : "neocité",
-  "reactions" : [ {
-    "type" : "CostModifier",
-    "label" : "Todos Los Turnos",
-    "event" : "SPECIAL_SUMMON",
-    "kinds" : [ "materialization" ],
-    "holder" : "FIELD",
-    "payment" : {
-      "kind" : "TAP_SELF"
+  "effects" : [ {
+    "id" : "neocite:en-juego",
+    "moment" : "ON_PLAY",
+    "mandatory" : true,
+    "label" : "En Juego",
+    "text" : "Toma 1 carta Azul de tus tributos.",
+    "steps" : [ {
+      "type" : "Do",
+      "action" : {
+        "type" : "Move",
+        "cards" : {
+          "zones" : "tributeZone",
+          "owner" : "YOU",
+          "filter" : {
+            "colors" : [ "B" ]
+          },
+          "min" : {
+            "type" : "Fixed",
+            "value" : 1
+          },
+          "max" : {
+            "type" : "Fixed",
+            "value" : 1
+          },
+          "self" : "ANY",
+          "mode" : "CHOOSE"
+        },
+        "to" : "hand",
+        "required" : true
+      }
+    } ],
+    "sourceZone" : "field",
+    "limit" : "NONE"
+  }, {
+    "id" : "neocite:turno-aliado",
+    "moment" : "ON_EVENT",
+    "label" : "Turno Aliado",
+    "text" : "Si invocas una criatura Azul por efecto o de forma especial: puedes agotar esta carta para ganar 1 gema.",
+    "steps" : [ {
+      "type" : "IfPossible"
+    }, {
+      "type" : "Do",
+      "action" : {
+        "type" : "SetTapped",
+        "cards" : {
+          "zones" : "field",
+          "owner" : "YOU",
+          "filter" : { },
+          "min" : {
+            "type" : "Fixed",
+            "value" : 1
+          },
+          "max" : {
+            "type" : "Fixed",
+            "value" : 1
+          },
+          "self" : "ANY",
+          "mode" : "SELF"
+        },
+        "tapped" : true
+      }
+    }, {
+      "type" : "Do",
+      "action" : {
+        "type" : "Gems",
+        "count" : {
+          "type" : "Fixed",
+          "value" : 1
+        }
+      }
+    } ],
+    "condition" : {
+      "type" : "Any",
+      "any" : [ {
+        "type" : "Summoned",
+        "side" : "YOU",
+        "filter" : {
+          "colors" : [ "B" ],
+          "cardType" : "creature"
+        },
+        "how" : "effect"
+      }, {
+        "type" : "Summoned",
+        "side" : "YOU",
+        "filter" : {
+          "colors" : [ "B" ],
+          "cardType" : "creature"
+        },
+        "how" : "special"
+      } ]
     },
-    "reduce" : 1,
+    "sourceZone" : "field",
+    "allyTurn" : true,
     "limit" : "NONE"
   } ]
 }

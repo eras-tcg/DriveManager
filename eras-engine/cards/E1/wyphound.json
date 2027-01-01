@@ -55,7 +55,7 @@
     "id" : "wyphound:hereda-al-atacar",
     "moment" : "ON_ATTACK",
     "label" : "Al Atacar",
-    "text" : "Heredado de Wyphound: puedes colocar 1 carta de tus tributos al tope de tu mazo.",
+    "text" : "Heredado de Wyphound: puedes colocar 1 carta Verde de tus tributos al tope de tu mazo.",
     "steps" : [ {
       "type" : "Do",
       "action" : {
@@ -63,7 +63,9 @@
         "cards" : {
           "zones" : "tributeZone",
           "owner" : "YOU",
-          "filter" : { },
+          "filter" : {
+            "colors" : [ "G" ]
+          },
           "min" : {
             "type" : "Fixed",
             "value" : 1
