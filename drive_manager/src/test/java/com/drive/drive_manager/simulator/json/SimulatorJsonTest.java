@@ -40,6 +40,10 @@ import static org.assertj.core.api.Assertions.assertThat;
  * 2026-12-13, st3-st4-12 (approved by the owner): a TAP event's data names the card whose effect exhausted ("byCard") and
  * marks an exhaust paid as a cost ("byCost"). Summed up without the keys byCard, byEffect and byCost, both games give the
  * same sums before and after the change: the same game, only that data.
+ * 2027-01-01, st1-st2-11 (approved by the owner): the effects Ddraig and Saildreik give are "una vez por turno", as their
+ * current text says, so Dragón Carmesí, reactivated, no longer repeats them in the turn: from its second attack the game
+ * plays otherwise, to the same winner. In it the engine refuses an answer of the bot (Falanx's materials), so a refusal is
+ * now told to the bot, as the server does; with the earlier cards the four sums are the same with and without that.
  */
 @Tag("deep")
 class SimulatorJsonTest {
@@ -47,12 +51,12 @@ class SimulatorJsonTest {
     /** Per game: the JSON of the room and of each update after every action, and the fingerprints, summed up. */
     /** Per game: what each player is sent of every update (StateMask.forViewer, as a player and as an editor), summed up. */
     private static final Map<String, String> VIEWS = Map.of(
-            "st1-st2-11", "f321c0a883e725611da44154e5849b3b",
+            "st1-st2-11", "04f5a5732eb243bfbdcd0f7498e0f52b",
             // 2026-12-13: only the TAP events' data changed (byCard, byCost; approved by the owner)
             "st3-st4-12", "f9071f74020f488ead4cf767bc9c1381");
 
     private static final Map<String, String> GOLDEN = Map.of(
-            "st1-st2-11", "84b867ff8c11b8e4f7829794f01a9171",
+            "st1-st2-11", "bb458dd6c3b69e0f135678ea97dd72c3",
             // 2026-12-13: only the TAP events' data changed (byCard, byCost; approved by the owner)
             "st3-st4-12", "6ed82aca4ee48ada94acafeb5a518d9c");
 
@@ -102,7 +106,9 @@ class SimulatorJsonTest {
                 var action = bot.next(room, seat);
                 if (action == null) continue;
                 GameStateUpdate update = service.applyAction(id, seat, action, false);
-                bot.played(room, action);
+                // As the server: a refused move is told to the bot, which tries another one
+                if (update != null && update.getError() != null) bot.refused(action, update.getError());
+                else bot.played(room, action);
                 // The history's lines carry the time they were written ("ts", left out of the sums); the room's JSON
                 // leaves them out altogether, the players' views keep them (the history is masked too)
                 if (!views) {
