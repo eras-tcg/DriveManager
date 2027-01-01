@@ -1,5 +1,8 @@
 package com.drive.drive_manager.simulator.replay;
 
+import com.drive.drive_manager.simulator.engine.CardSet;
+import com.drive.drive_manager.simulator.engine.CardSets;
+import com.drive.drive_manager.simulator.engine.CardsInUse;
 import com.drive.drive_manager.simulator.engine.GameRandom;
 import com.drive.drive_manager.simulator.room.ActionType;
 import com.drive.drive_manager.simulator.room.GameAction;
@@ -24,19 +27,20 @@ public final class ReplayRooms {
     /** How long a replay room lives (the viewer opens another one to watch again). */
     public static final java.time.Duration LIFETIME = java.time.Duration.ofHours(1);
 
-    private record Game(MatchSetup setup, List<MatchRecorder.Played> actions) {}
+    private record Game(MatchSetup setup, List<MatchRecorder.Played> actions, CardSet cards) {}
 
     private final Map<String, Game> games = new ConcurrentHashMap<>();
     private final Random chance = new Random();
 
     /** A replay room of the game for its viewer, shown at its start (step 0). */
-    public GameRoom open(String viewerId, MatchSetup setup, List<MatchRecorder.Played> actions) {
+    public GameRoom open(String viewerId, MatchSetup setup, List<MatchRecorder.Played> actions, CardSet cards) {
         GameRoom room = setup.toRoom(java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 8));
+        room.setCards(new CardsInUse(cards));
         room.setReplay(true);
         room.setEditor(false);
         room.setHostId(viewerId);
         room.setEmptySince(java.time.Instant.now());
-        games.put(room.getRoomId(), new Game(setup, List.copyOf(actions)));
+        games.put(room.getRoomId(), new Game(setup, List.copyOf(actions), cards));
         show(room, 0);
         return room;
     }
@@ -74,7 +78,7 @@ public final class ReplayRooms {
     /** The room shows the game after its first {@code step} actions (0: right after it started). */
     private void show(GameRoom room, int step) {
         Game game = games.get(room.getRoomId());
-        GameRoom played = MatchReplay.play(game.setup(), game.actions(), step, null);
+        GameRoom played = CardSets.with(game.cards(), () -> MatchReplay.play(game.setup(), game.actions(), step, null));
         RoomCopy.restore(room, played, new GameRandom(chance.nextLong()));
         room.setTimelineAt(step);
         // Steps 0 … actions: one more than the actions

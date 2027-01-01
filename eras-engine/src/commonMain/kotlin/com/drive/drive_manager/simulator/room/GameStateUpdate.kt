@@ -4,6 +4,7 @@ import kotlin.jvm.JvmStatic
 import kotlin.jvm.JvmName
 import kotlin.math.max
 import com.drive.drive_manager.simulator.bot.BotCatalog
+import com.drive.drive_manager.simulator.engine.CardSets
 import com.drive.drive_manager.simulator.engine.Chain
 import com.drive.drive_manager.simulator.engine.Combat
 import com.drive.drive_manager.simulator.engine.frozenListCopy
@@ -140,7 +141,10 @@ class GameStateUpdate {
         @JvmStatic
         fun chainStep(room: GameRoom, event: String, actorId: String?): GameStateUpdate = build(room, event, actorId)
 
-        private fun build(room: GameRoom, event: String?, actorId: String?): GameStateUpdate {
+        private fun build(room: GameRoom, event: String?, actorId: String?): GameStateUpdate =
+            CardSets.inRoom(room) { buildWithItsCards(room, event, actorId) }
+
+        private fun buildWithItsCards(room: GameRoom, event: String?, actorId: String?): GameStateUpdate {
             val u = GameStateUpdate()
             u.roomId            = room.roomId
             u.status            = room.status.name

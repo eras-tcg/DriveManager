@@ -38,7 +38,7 @@ public class ReplayController {
         if (!MatchController.mayWatch(auth, match)) return ResponseEntity.status(403).build();
         MatchHistory.Replayable log = history.log(id);
         if (log == null) return ResponseEntity.status(404).body(Map.of("message", "La repetición de esta partida ya no está disponible"));
-        GameRoom room = rooms.openReplay(auth.getName(), log.setup(), log.actions());
+        GameRoom room = rooms.openReplay(auth.getName(), log.setup(), log.actions(), log.cards());
         return ResponseEntity.ok(Map.of("roomId", room.getRoomId(), "sameRules", log.sameRules()));
     }
 }

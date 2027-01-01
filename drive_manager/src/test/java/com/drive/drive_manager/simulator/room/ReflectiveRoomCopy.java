@@ -1,6 +1,7 @@
 package com.drive.drive_manager.simulator.room;
 
 import com.drive.drive_manager.simulator.engine.GameRandom;
+import com.drive.drive_manager.simulator.engine.CardSet;
 import com.drive.drive_manager.simulator.engine.GameEvent;
 import org.springframework.objenesis.Objenesis;
 import org.springframework.objenesis.ObjenesisStd;
@@ -113,7 +114,8 @@ final class ReflectiveRoomCopy {
     private static boolean shared(Object o) {
         return o instanceof String || o instanceof Number || o instanceof Boolean || o instanceof Character || o instanceof Enum<?>
                 || o instanceof Temporal || o instanceof Record || o instanceof Class<?>
-                || o instanceof GameEvent || o instanceof GameLogEntry;
+                || o instanceof GameEvent || o instanceof GameLogEntry
+                || o instanceof CardSet;
     }
 
     private static List<Field> fields(Class<?> type) {

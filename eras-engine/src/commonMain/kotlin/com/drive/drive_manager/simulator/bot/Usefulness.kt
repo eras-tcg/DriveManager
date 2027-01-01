@@ -19,6 +19,7 @@ import com.drive.drive_manager.simulator.room.ActionType
 import com.drive.drive_manager.simulator.room.CardSlot
 import com.drive.drive_manager.simulator.room.GameAction
 import com.drive.drive_manager.simulator.room.GameRoom
+import com.drive.drive_manager.simulator.engine.CardSets
 import com.drive.drive_manager.simulator.engine.GameRandom
 
 /**
@@ -206,7 +207,7 @@ internal object Usefulness {
     /** The room (this copy), the move and what the bot holds: hand, field (and how it stands), Tributos, gems, phase. */
     private fun key(room: GameRoom, me: String?, move: GameAction): String {
         val p = room.getPlayer(me)
-        val sb = StringBuilder(room.roomId!!).append('|').append(move.type).append(move.payload as Any?).append('|')
+        val sb = StringBuilder(room.roomId!!).append('|').append(CardSets.current().serial).append('|').append(move.type).append(move.payload as Any?).append('|')
                 .append(EffectEngine.gemsOf(room, me)).append(room.currentTurnUserId).append(room.chain.size)
         for (zone in frozenListOf(p!!.hand, p.field, p.tributeZone)) {
             sb.append('/')

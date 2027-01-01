@@ -1,5 +1,6 @@
 package com.drive.drive_manager.simulator.bot;
 
+import com.drive.drive_manager.simulator.engine.CardSets;
 import com.drive.drive_manager.simulator.engine.GameRandom;
 import com.drive.drive_manager.simulator.rank.RankRules;
 import com.drive.drive_manager.simulator.room.ActionType;
@@ -189,7 +190,7 @@ public final class BotRooms {
         if (bot == null || room == null || seat == null || room.isPaused() || !bot.claimWake()) return;
         long pause;
         synchronized (room) {
-            pause = room.getBotDelayMs() != null ? room.getBotDelayMs() : bot.pause(room, seat);
+            pause = room.getBotDelayMs() != null ? room.getBotDelayMs() : CardSets.inRoom(room, () -> bot.pause(room, seat));
         }
         clock().schedule(() -> think(roomId, bot, seat), pause, TimeUnit.MILLISECONDS);
     }
@@ -211,26 +212,14 @@ public final class BotRooms {
                 version = live.getVersion();
                 copy = RoomCopy.of(live, new GameRandom(chance.nextLong()));
             }
-            GameAction action = bot.next(copy, seat);
+            GameAction action = CardSets.inRoom(copy, () -> bot.next(copy, seat));
             if (action == null) return;
             synchronized (live) {
                 if (service.liveRoom(roomId) != live || live.getVersion() != version || !RoomBots.mayMove(live)) {
                     again = true;
                     return;
                 }
-                GameStateUpdate update = service.linkByLink(live, seat, action, () -> apply(live, seat, action));
-                if (update == null || update.getError() == null) {
-                    misses.remove(bot);
-                    bot.played(live, action);
-                    service.broadcast(roomId, update);
-                    again = true;
-                } else if (misses.merge(bot, 1, Integer::sum) >= BotPlayer.MAX_ATTEMPTS) {
-                    misses.remove(bot);
-                    RoomBots.concede(live, a -> apply(live, seat, a), u -> broadcast(live, u));
-                } else {
-                    bot.refused(action, update.getError());
-                    again = true;
-                }
+                again = CardSets.inRoom(live, () -> playIn(live, roomId, bot, seat, action));
             }
         } catch (RuntimeException e) {
             LOG.error("The bot of room {} failed on its move", roomId, e);
@@ -238,6 +227,24 @@ public final class BotRooms {
             bot.releaseWake();
         }
         if (again) wake(roomId);
+    }
+
+    /** The bot's move on its room (held by the caller); whether it may have more to do. */
+    private boolean playIn(GameRoom live, String roomId, BotPlayer bot, String seat, GameAction action) {
+        GameStateUpdate update = service.linkByLink(live, seat, action, () -> apply(live, seat, action));
+        if (update == null || update.getError() == null) {
+            misses.remove(bot);
+            bot.played(live, action);
+            service.broadcast(roomId, update);
+            return true;
+        }
+        if (misses.merge(bot, 1, Integer::sum) >= BotPlayer.MAX_ATTEMPTS) {
+            misses.remove(bot);
+            RoomBots.concede(live, a -> apply(live, seat, a), u -> broadcast(live, u));
+            return false;
+        }
+        bot.refused(action, update.getError());
+        return true;
     }
 
     private synchronized ScheduledExecutorService clock() {

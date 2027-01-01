@@ -1,4 +1,4 @@
-package com.drive.drive_manager.simulator.replay;
+package com.drive.drive_manager.simulator.engine;
 
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -23,12 +23,12 @@ class RulesVersionTest {
         MessageDigest sum = MessageDigest.getInstance("SHA-256");
         for (Resource f : files) sum.update(f.getContentAsByteArray());
         assertThat(files).isNotEmpty();
-        assertThat(MatchHistory.rulesVersion()).isEqualTo(HexFormat.of().formatHex(sum.digest()).substring(0, 16));
+        assertThat(CardVersions.process().latest().rules()).isEqualTo(HexFormat.of().formatHex(sum.digest()).substring(0, 16));
     }
 
     @Test
     void otherCardsAreOtherRules() {
         String one = "{\"format\":\"eras-card-bundle/1\",\"files\":[{\"path\":\"E1/a.json\",\"text\":\"a\"}]}";
-        assertThat(MatchHistory.rulesVersion(one)).isNotEqualTo(MatchHistory.rulesVersion(one.replace("\"a\"}", "\"b\"}")));
+        assertThat(PublishedCards.rulesOf(one)).isNotEqualTo(PublishedCards.rulesOf(one.replace("\"a\"}", "\"b\"}")));
     }
 }

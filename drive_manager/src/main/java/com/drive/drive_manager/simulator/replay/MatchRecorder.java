@@ -1,5 +1,6 @@
 package com.drive.drive_manager.simulator.replay;
 
+import com.drive.drive_manager.simulator.engine.CardVersions;
 import com.drive.drive_manager.simulator.room.ActionType;
 import com.drive.drive_manager.simulator.room.GameAction;
 import com.drive.drive_manager.simulator.room.GameRoom;
@@ -23,10 +24,10 @@ public final class MatchRecorder {
     /** An action as it was applied: who did it (the seat it was played for) and whether manual actions were allowed. */
     public record Played(String userId, String type, Map<String, Object> payload, boolean manual) {}
 
-    /** A whole game: how it started, what was played and how it ended. */
+    /** A whole game: how it started, what was played, how it ended and the programmed cards it was played with. */
     public record Match(String roomId, MatchSetup setup, List<Played> actions, Instant startedAt, Instant endedAt,
                         String firstPlayerId, String winnerId, String endReason, int turns, String fingerprint,
-                        String botLevel) {}
+                        String botLevel, CardVersions.Version cards) {}
 
     /** The action that stands for a player leaving an online game for good (the other wins). */
     public static final String ABANDON = "ABANDON";
@@ -82,7 +83,7 @@ public final class MatchRecorder {
                 .filter(e -> com.drive.drive_manager.simulator.engine.GameEvent.TURN_START.equals(e.getType())).count() + 1;
         Match match = new Match(room.getRoomId(), game.setup(), List.copyOf(game.actions()), game.startedAt(), Instant.now(),
                 room.getFirstPlayerId(), room.getWinnerId(), room.getEndReason(), turns, MatchReplay.fingerprint(room),
-                room.isBot() ? room.getBotLevel() : null);
+                room.isBot() ? room.getBotLevel() : null, CardVersions.process().of(room));
         if (history != null) history.save(match);
         return match;
     }

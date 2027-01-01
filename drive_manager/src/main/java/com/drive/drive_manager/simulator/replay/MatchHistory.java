@@ -1,8 +1,8 @@
 package com.drive.drive_manager.simulator.replay;
 
 import com.drive.drive_manager.simulator.bot.BotRooms;
-import com.drive.drive_manager.simulator.engine.PublishedCards;
-import com.drive.drive_manager.simulator.engine.cards.CardBundle;
+import com.drive.drive_manager.simulator.engine.CardSet;
+import com.drive.drive_manager.simulator.engine.CardVersions;
 import com.drive.drive_manager.simulator.rank.RankService;
 import org.bson.Document;
 import org.bson.types.Binary;
@@ -23,12 +23,9 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.Date;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -66,8 +63,6 @@ public class MatchHistory {
         t.setDaemon(true);
         return t;
     });
-    /** The cards' rules as this server runs them (their JSON files summed up): a log of other rules may not replay. */
-    private final String rulesVersion = rulesVersion();
 
     public MatchHistory(MongoTemplate mongo, RankService ranks) {
         this.mongo = mongo;
@@ -123,7 +118,8 @@ public class MatchHistory {
             doc.append("rankChanges", changes);
         }
         mongo.insert(doc, MATCHES);
-        mongo.insert(new Document("_id", id).append("createdAt", new Date()).append("rulesVersion", rulesVersion)
+        mongo.insert(new Document("_id", id).append("createdAt", new Date()).append("rulesVersion", match.cards().rules())
+                .append("cardsNumber", match.cards().number()).append("cardsId", match.cards().id())
                 .append("data", new Binary(gzip(write(setup, match.actions())))), LOGS);
         for (MatchSetup.Seat s : setup.seats()) if (!BotRooms.BOT.equals(s.userId())) dropOldLogs(s.userId());
     }
@@ -171,7 +167,7 @@ public class MatchHistory {
                 .append("startedAt", Date.from(match.startedAt()))
                 .append("endedAt", Date.from(match.endedAt()))
                 .append("durationMs", Duration.between(match.startedAt(), match.endedAt()).toMillis())
-                .append("rulesVersion", rulesVersion)
+                .append("rulesVersion", match.cards().rules())
                 .append("fingerprint", match.fingerprint())
                 .append("hasLog", true)
                 .append("botLevel", match.botLevel());
@@ -243,7 +239,21 @@ public class MatchHistory {
         if (d == null) return null;
         byte[] raw = gunzip(d.get("data", Binary.class).getData());
         Body body = read(raw);
-        return new Replayable(body.format(), body.setup(), body.actions(), rulesVersion.equals(d.getString("rulesVersion")));
+        CardVersions.Version cards = playedWith(d);
+        return new Replayable(body.format(), body.setup(), body.actions(), cards.rules().equals(d.getString("rulesVersion")), cards.cards());
+    }
+
+    /** The cards the log's game was played with, or the latest when they cannot be had (its replay may differ). */
+    private static CardVersions.Version playedWith(Document log) {
+        CardVersions versions = CardVersions.process();
+        try {
+            Long number = log.getLong("cardsNumber");
+            CardVersions.Version own = versions.of(number == null ? 0 : number, log.getString("cardsId"));
+            if (own != null) return own;
+        } catch (CardVersions.NotNow e) {
+            MatchHistory.log.info("A game is watched with the latest cards: {}", e.getMessage());
+        }
+        return versions.latest();
     }
 
     /** What a log holds, as kept. */
@@ -257,8 +267,8 @@ public class MatchHistory {
         return JSON.writeValueAsBytes(new Body(LOG_FORMAT, setup, actions));
     }
 
-    /** A game's log read back; {@code sameRules}: kept by a server with the cards' rules of this one. */
-    public record Replayable(int format, MatchSetup setup, List<MatchRecorder.Played> actions, boolean sameRules) {}
+    /** A game's log read back; {@code cards}: what it is played again with; {@code sameRules}: they are the ones it was played with. */
+    public record Replayable(int format, MatchSetup setup, List<MatchRecorder.Played> actions, boolean sameRules, CardSet cards) {}
 
     private static Document exposed(Document d) {
         Document out = new Document(d);
@@ -283,22 +293,6 @@ public class MatchHistory {
     private static byte[] gunzip(byte[] bytes) throws IOException {
         try (InputStream in = new GZIPInputStream(new ByteArrayInputStream(bytes))) {
             return in.readAllBytes();
-        }
-    }
-
-    /** The files of the cards in use summed up, in a stable order: published cards change it as the image's do. */
-    static String rulesVersion() {
-        return rulesVersion(PublishedCards.inUse().bundle());
-    }
-
-    static String rulesVersion(String bundle) {
-        try {
-            MessageDigest sum = MessageDigest.getInstance("SHA-256");
-            CardBundle.files(bundle).stream().sorted(Comparator.comparing(CardBundle.File::getName))
-                    .forEach(f -> sum.update(f.getText().getBytes(StandardCharsets.UTF_8)));
-            return HexFormat.of().formatHex(sum.digest()).substring(0, 16);
-        } catch (java.security.NoSuchAlgorithmException e) {
-            return "unknown";
         }
     }
 }

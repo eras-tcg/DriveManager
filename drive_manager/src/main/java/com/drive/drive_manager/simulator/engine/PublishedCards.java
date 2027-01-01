@@ -15,6 +15,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
+import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
@@ -25,7 +26,7 @@ import java.util.regex.Pattern;
 /**
  * The cards this server runs: the published ones ({@code <site>/card-data/current.json}, made by the workflow
  * "Publicar cartas") when they are newer than the image's own and made for this very engine, else the image's own.
- * Chosen once, the first time they are asked for (the engine reads its cards once): new ones are taken at the next start.
+ * Chosen the first time they are asked for; the ones published while the server is on are taken by {@link CardVersions}.
  * Anything wrong with the published ones (unreachable, damaged, for another engine, a broken card) leaves the image's.
  * An image without a number ({@code ERAS_CARDS_NUMBER}: only CI sets it) never looks: a local server runs its own cards.
  */
@@ -54,24 +55,49 @@ public final class PublishedCards {
         String text(String url) throws IOException, InterruptedException;
     }
 
+    /** The address has no such file (the site answers 403 or 404). */
+    static final class Missing extends IOException {
+        Missing(String message) {
+            super(message);
+        }
+    }
+
+    /** Where the published cards are and the engine they must be made for. */
+    record Source(String engine, String url, Fetch fetch) {
+    }
+
     private static final class Holder {
-        private static final Cards IN_USE = choose(CardFiles.bundle(), CardFiles.engineId(), number(System.getenv("ERAS_CARDS_NUMBER")),
-                url(System.getenv("CARD_DATA_URL")), PublishedCards::get);
+        private static final Source SOURCE = new Source(CardFiles.engineId(), url(System.getenv("CARD_DATA_URL")), PublishedCards::get);
+        private static final Cards AT_START = choose(CardFiles.bundle(), number(System.getenv("ERAS_CARDS_NUMBER")), SOURCE);
     }
 
     private PublishedCards() {
     }
 
-    /** The cards in use, the same for as long as the server runs. */
-    public static Cards inUse() {
-        return Holder.IN_USE;
+    /** The cards this server started with ({@link CardVersions}: the ones it has now). */
+    static Cards inUse() {
+        return Holder.AT_START;
     }
 
-    static Cards choose(String ownBundle, String engine, long ownNumber, String url, Fetch fetch) {
+    /** The image's own cards. */
+    static Cards image() {
+        String bundle = CardFiles.bundle();
+        return new Cards(bundle, CardBundle.read(bundle), number(System.getenv("ERAS_CARDS_NUMBER")), idOf(bundle), false);
+    }
+
+    static Source process() {
+        return Holder.SOURCE;
+    }
+
+    static Cards choose(String ownBundle, long ownNumber, Source source) {
         if (ownNumber > 0) {
             try {
-                Cards published = published(engine, ownNumber, url, fetch);
-                if (published != null) return published;
+                Cards published = published(source, ownNumber);
+                if (published != null) {
+                    // A card twice would stop the engine: found here, the image's are used
+                    new CardSet(published.definitions());
+                    return published;
+                }
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             } catch (IOException | RuntimeException e) {
@@ -81,21 +107,42 @@ public final class PublishedCards {
         return new Cards(ownBundle, CardBundle.read(ownBundle), ownNumber, idOf(ownBundle), false);
     }
 
-    /** The published cards, or null when the image's own are to be used. */
-    private static Cards published(String engine, long ownNumber, String url, Fetch fetch) throws IOException, InterruptedException {
-        JsonNode current = JSON.readTree(fetch.text(url + "/current.json"));
-        if (!FORMAT.equals(current.path("format").asString(""))) throw new IOException("current.json no es una versión de cartas");
+    /** The published cards, or null when they are not later than {@code than} or are for another engine. */
+    static Cards published(Source source, long than) throws IOException, InterruptedException {
+        return read(source, "current.json", than);
+    }
+
+    /** The cards published with that number, or null when they are for another engine. */
+    static Cards version(Source source, long number) throws IOException, InterruptedException {
+        return read(source, number + ".version.json", number - 1);
+    }
+
+    private static Cards read(Source source, String version, long than) throws IOException, InterruptedException {
+        JsonNode current = JSON.readTree(source.fetch().text(source.url() + "/" + version));
+        if (!FORMAT.equals(current.path("format").asString(""))) throw new IOException(version + " no es una versión de cartas");
         long number = current.path("number").asLong(0);
-        if (number <= ownNumber) return null;
-        if (!engine.equals(current.path("engine").asString(""))) {
-            log.info("Las cartas publicadas {} son para otro motor; se usan las de la imagen", number);
+        if (number <= than) return null;
+        if (!source.engine().equals(current.path("engine").asString(""))) {
+            log.debug("Las cartas publicadas {} son para otro motor", number);
             return null;
         }
         String file = current.path("file").asString("");
-        if (!FILE.matcher(file).matches()) throw new IOException("current.json nombra un archivo no válido");
-        String bundle = fetch.text(url + "/" + file);
+        if (!FILE.matcher(file).matches()) throw new IOException(version + " nombra un archivo no válido");
+        String bundle = source.fetch().text(source.url() + "/" + file);
         if (!sha256(bundle).equals(current.path("sha256").asString(""))) throw new IOException(file + " llegó dañado");
         return new Cards(bundle, CardBundle.read(bundle), number, idOf(bundle), true);
+    }
+
+    /** The card files of a bundle summed up, in a stable order: what tells the rules of the kept games apart (their "rulesVersion"). */
+    static String rulesOf(String bundle) {
+        try {
+            MessageDigest sum = MessageDigest.getInstance("SHA-256");
+            CardBundle.files(bundle).stream().sorted(Comparator.comparing(CardBundle.File::getName))
+                    .forEach(f -> sum.update(f.getText().getBytes(StandardCharsets.UTF_8)));
+            return HexFormat.of().formatHex(sum.digest()).substring(0, 16);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** What a bundle's cards are, in 16 characters: its text's SHA-256 (the last line break left out), as the site computes it. */
@@ -134,6 +181,7 @@ public final class PublishedCards {
         try {
             HttpResponse<String> response = http.sendAsync(HttpRequest.newBuilder(URI.create(url)).build(),
                     HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)).get(timeout.toMillis(), TimeUnit.MILLISECONDS);
+            if (response.statusCode() == 403 || response.statusCode() == 404) throw new Missing(url + ": " + response.statusCode());
             if (response.statusCode() != 200) throw new IOException(url + ": " + response.statusCode());
             return response.body();
         } catch (TimeoutException e) {

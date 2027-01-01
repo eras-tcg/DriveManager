@@ -7,6 +7,7 @@ import com.drive.drive_manager.simulator.engine.frozenMapOf
 import com.drive.drive_manager.simulator.actions.ActionDispatcher
 import com.drive.drive_manager.simulator.actions.TurnActions
 import com.drive.drive_manager.simulator.bot.BotSeat
+import com.drive.drive_manager.simulator.engine.CardSets
 import com.drive.drive_manager.simulator.engine.EffectEngine
 
 /**
@@ -41,7 +42,10 @@ class RoomEngine(host: RoomHost) {
     }
 
     /** Applies the action of `actor` (as [actor] gave it): the guards, the dispatch, the history line. */
-    fun apply(room: GameRoom, actor: String?, action: GameAction, manual: Boolean): GameStateUpdate? {
+    fun apply(room: GameRoom, actor: String?, action: GameAction, manual: Boolean): GameStateUpdate? =
+        CardSets.inRoom(room) { applyWithItsCards(room, actor, action, manual) }
+
+    private fun applyWithItsCards(room: GameRoom, actor: String?, action: GameAction, manual: Boolean): GameStateUpdate? {
         val type = ActionType.of(action)
         val refusal = RoomGuard.refusal(room, actor, action, manual)
         if (refusal != null) return GameStateUpdate.error(room.roomId, refusal)

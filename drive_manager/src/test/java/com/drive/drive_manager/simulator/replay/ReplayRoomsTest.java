@@ -60,7 +60,7 @@ class ReplayRoomsTest {
     @Test
     void aReplayOpensAtTheStartAndReachesTheEndExactly() {
         MatchRecorder.Match game = keptGame();
-        GameRoom replay = service.openReplay("host", game.setup(), game.actions());
+        GameRoom replay = service.openReplay("host", game.setup(), game.actions(), game.cards().cards());
         String id = replay.getRoomId();
         assertThat(replay.isReplay()).isTrue();
         assertThat(replay.getTimelineAt()).isZero();
@@ -102,7 +102,7 @@ class ReplayRoomsTest {
     @Test
     void aReplayIsReadOnlyAndItsViewersAlone() {
         MatchRecorder.Match game = keptGame();
-        GameRoom replay = service.openReplay("host", game.setup(), game.actions());
+        GameRoom replay = service.openReplay("host", game.setup(), game.actions(), game.cards().cards());
         String id = replay.getRoomId();
         act(id, "host", "TIME_STEP", Map.of("to", 5));
         assertThat(act(id, "host", "END_TURN", Map.of()).getError()).isNotNull();

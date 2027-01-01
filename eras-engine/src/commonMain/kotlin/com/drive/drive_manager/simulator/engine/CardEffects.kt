@@ -23,19 +23,8 @@ object CardEffects {
     @Suppress("unused")
     private const val TODOS = "Todos Los Turnos"
 
-    /**
-     * A card's name as its file has it (lower case), by [key]: the metadata and the image name the same card with or without the
-     * printed accents and hyphens ("SAR 2", "SAR-2"), and every printing of a card is the same card (owner's rule, 2026-11-11).
-     */
-    private val NAME_BY_KEY: MutableMap<String, String> = HashMap()
-
-    private val BY_NAME: MutableMap<String, List<EffectScript>> = HashMap()
-    /** Inherited effects ("heredables"): what a card gives the creature it is a Recurso of (rule 11.4.0.3). */
-    private val INHERITED: MutableMap<String, List<EffectScript>> = HashMap()
-    private val CONTINUOUS: MutableMap<String, List<Continuous>> = HashMap()
-    private val INHERITED_CONTINUOUS: MutableMap<String, List<Continuous>> = HashMap()
-    /** Enlace: the link effects, what a card gives the members of its formation it points to (Formations). */
-    private val FORMATION: MutableMap<String, FormationEffects> = HashMap()
+    /** The cards of the room being played (or the latest): every lookup by name reads its registries. */
+    private val cards: CardSet get() = CardSets.current()
 
     /**
      * Keyword abilities with an effect the engine runs ("Agrupar 1"). Others (Provocar, Letalidad…) are combat rules; Asalto modifies the
@@ -49,13 +38,13 @@ object CardEffects {
 
     @JvmStatic
     fun register(name: String, vararg scripts: EffectScript) {
-        BY_NAME[name] = frozenListOf(*scripts)
+        cards.byName[name] = frozenListOf(*scripts)
     }
 
     /** A Requerimiento programmed by hand for that card name (tests); null removes it. */
     @JvmStatic
     fun registerRequirement(name: String, requirement: RequirementSpec?) {
-        if (requirement == null) REQUIREMENTS.remove(name) else REQUIREMENTS[name] = requirement
+        if (requirement == null) cards.requirements.remove(name) else cards.requirements[name] = requirement
     }
 
     /** What identifies a card by its name: [CardKeys.key]. */
@@ -69,17 +58,17 @@ object CardEffects {
     @JvmStatic
     fun nameOf(cardName: String?): String {
         val plain = cardName?.trim { it <= ' ' }?.lowercase() ?: ""
-        return NAME_BY_KEY[key(plain)] ?: plain
+        return cards.nameByKey[key(plain)] ?: plain
     }
 
     /** The names of the card files (lower case). */
     @JvmStatic
-    fun programmedNames(): Set<String> = frozenSetCopy(NAME_BY_KEY.values)
+    fun programmedNames(): Set<String> = frozenSetCopy(cards.nameByKey.values)
 
     @JvmStatic
     fun of(cardName: String?): List<EffectScript> {
         if (cardName == null) return frozenListOf()
-        return BY_NAME.valueOr(nameOf(cardName), frozenListOf())
+        return cards.byName.valueOr(nameOf(cardName), frozenListOf())
     }
 
     /**
@@ -142,15 +131,16 @@ object CardEffects {
     /** The name of the card that gives an inherited effect (its id), or null for a card's own effect. */
     @JvmStatic
     fun inheritedFrom(scriptId: String?): String? {
-        for ((key, value) in INHERITED) {
+        for ((key, value) in cards.inherited) {
             if (value.any { s -> s.id == scriptId }) return key
         }
         return null
     }
 
-    /** Loads the cards (their static registrations), for registries filled from here such as [CostModifiers]. */
+    /** Reads the cards now, instead of on their first use. */
     @JvmStatic
     fun load() {
+        cards
     }
 
     /** Everything programmed, card by card (by name in lower case), as data: see [EffectJson]. */
@@ -158,18 +148,18 @@ object CardEffects {
     fun definitions(): Map<String, CardDefinition> {
         // In the order of the names (a TreeSet's): collected, then sorted
         val names: MutableSet<String> = HashSet()
-        for (registry in frozenListOf<Map<String, *>>(BY_NAME, INHERITED, CONTINUOUS, REPLACEMENTS, INHERITED_REPLACEMENTS, FORMATION, INHERITED_CONTINUOUS)) {
+        for (registry in frozenListOf<Map<String, *>>(cards.byName, cards.inherited, cards.continuous, cards.replacements, cards.inheritedReplacements, cards.formation, cards.inheritedContinuous)) {
             names.addAll(registry.keys)
         }
         names.addAll(CostModifiers.names())
-        names.addAll(TRAITS.keys)
-        names.addAll(REACTIONS.keys)
-        names.addAll(REQUIREMENTS.keys)
+        names.addAll(cards.traits.keys)
+        names.addAll(cards.reactions.keys)
+        names.addAll(cards.requirements.keys)
         val all: MutableMap<String, CardDefinition> = LinkedHashMap()
         for (name in names.sorted()) {
-            all[name] = CardDefinition(name, BY_NAME[name], INHERITED[name], CONTINUOUS[name],
-                reactionsOf(name), if (INHERITED_REPLACEMENTS.containsKey(name)) frozenListCopy(INHERITED_REPLACEMENTS[name]!!) else null,
-                TRAITS[name], FORMATION[name], REQUIREMENTS[name], INHERITED_CONTINUOUS[name])
+            all[name] = CardDefinition(name, cards.byName[name], cards.inherited[name], cards.continuous[name],
+                reactionsOf(name), if (cards.inheritedReplacements.containsKey(name)) frozenListCopy(cards.inheritedReplacements[name]!!) else null,
+                cards.traits[name], cards.formation[name], cards.requirements[name], cards.inheritedContinuous[name])
         }
         return all
     }
@@ -182,7 +172,7 @@ object CardEffects {
     @JvmStatic
     fun ruleEffects(): Map<String, List<String>> {
         val all: MutableMap<String, MutableList<String>> = HashMap()
-        for ((n, t) in TRAITS) {
+        for ((n, t) in cards.traits) {
             val rules = all.getOrPut(n) { ArrayList() }
             if (t.specialFromTributes) rules.add("En Tributos: cuenta como en la mano para invocaciones especiales")
             if (t.oneEffectPerTurn) rules.add("solo 1 de sus efectos por turno")
@@ -194,7 +184,7 @@ object CardEffects {
             if (t.sacrificeToSummon != null) rules.add("se invoca sacrificando un aliado")
             if (t.fieldPiecesDiscount != null) rules.add("cuesta " + t.fieldPiecesDiscount.reduce + " menos usando " + t.fieldPiecesDiscount.pieces + " criaturas de tu campo")
         }
-        for ((n, reactions) in REACTIONS) {
+        for ((n, reactions) in cards.reactions) {
             val rules = all.getOrPut(n) { ArrayList() }
             for (r in reactions) {
                 if (r is Reaction.SwapsBlocker) rules.add("cambia al bloqueador declarado por otro aliado")
@@ -239,28 +229,28 @@ object CardEffects {
     @JvmStatic
     fun pending(cardName: String?, own: Int, inherited: Int, formation: Int, keywords: List<String>, specialKind: String?): String? {
         val name = nameOf(cardName)
-        val ownDone = BY_NAME.valueOr(name, frozenListOf()).size + CONTINUOUS.valueOr(name, frozenListOf()).size +
-                CostModifiers.of(name).size + REPLACEMENTS.valueOr(name, frozenListOf()).size +
+        val ownDone = cards.byName.valueOr(name, frozenListOf()).size + cards.continuous.valueOr(name, frozenListOf()).size +
+                CostModifiers.of(name).size + cards.replacements.valueOr(name, frozenListOf()).size +
                 ruleEffects().valueOr(name, frozenListOf()).size
-        val inheritedDone = INHERITED.valueOr(name, frozenListOf()).size + INHERITED_REPLACEMENTS.valueOr(name, frozenListOf()).size +
-                INHERITED_CONTINUOUS.valueOr(name, frozenListOf()).size
+        val inheritedDone = cards.inherited.valueOr(name, frozenListOf()).size + cards.inheritedReplacements.valueOr(name, frozenListOf()).size +
+                cards.inheritedContinuous.valueOr(name, frozenListOf()).size
         val pending: MutableList<String> = ArrayList()
         if (own > ownDone) pending.add((own - ownDone).toString() + " de " + own + " efectos propios")
         if (inherited > inheritedDone) pending.add((inherited - inheritedDone).toString() + " de " + inherited + " heredados")
-        val link = FORMATION[name]
+        val link = cards.formation[name]
         val formationDone = if (link == null) 0 else link.effects().size + link.continuous().size + link.reactions().size
         if (formation > formationDone) pending.add((formation - formationDone).toString() + " de " + formation + " de enlace")
         val manual = keywords.map { k -> k.replace(TRAILING_NUMBER, "").trim { it <= ' ' } }
             .filter { k -> !k.isEmpty() && !ENGINE_KEYWORDS.contains(k) }.distinct()
         if (!manual.isEmpty()) pending.add(manual.joinToString(", "))
-        if (!specialKind.isNullOrBlank() && !REQUIREMENTS.containsKey(name)) pending.add("Requerimiento de invocación especial")
+        if (!specialKind.isNullOrBlank() && !cards.requirements.containsKey(name)) pending.add("Requerimiento de invocación especial")
         return if (pending.isEmpty()) null else pending.joinToString("; ")
     }
 
     /** What a card gives the creature it is a Recurso of. */
     @JvmStatic
     fun inheritedOf(name: String?): List<EffectScript> {
-        return if (name == null) frozenListOf() else INHERITED.valueOr(nameOf(name), frozenListOf())
+        return if (name == null) frozenListOf() else cards.inherited.valueOr(nameOf(name), frozenListOf())
     }
 
     /** A creature's strength while it is a life: its own and what its continuous effects of the lives give it. */
@@ -310,12 +300,12 @@ object CardEffects {
     /** The card's continuous effects: its own, those its Recursos give it and those of its formation's link. */
     @JvmStatic
     fun continuousOf(card: CardSlot): List<Continuous> {
-        val own = if (card.cardName == null) frozenListOf() else CONTINUOUS.valueOr(nameOf(card.cardName), frozenListOf())
-        val given = card.resources.orEmpty().filter { it.cardName != null && INHERITED_CONTINUOUS.containsKey(nameOf(it.cardName)) }
+        val own = if (card.cardName == null) frozenListOf() else cards.continuous.valueOr(nameOf(card.cardName), frozenListOf())
+        val given = card.resources.orEmpty().filter { it.cardName != null && cards.inheritedContinuous.containsKey(nameOf(it.cardName)) }
         if (card.formationGrants.isNullOrEmpty() && given.isEmpty()) return own
         val all: MutableList<Continuous> = ArrayList(own)
-        for (resource in given) all.addAll(INHERITED_CONTINUOUS[nameOf(resource.cardName)]!!)
-        for (g in Formations.grants(card.formationGrants)) FORMATION[nameOf(g.sourceName)]?.let { all.addAll(it.continuous()) }
+        for (resource in given) all.addAll(cards.inheritedContinuous[nameOf(resource.cardName)]!!)
+        for (g in Formations.grants(card.formationGrants)) cards.formation[nameOf(g.sourceName)]?.let { all.addAll(it.continuous()) }
         return all
     }
 
@@ -324,7 +314,7 @@ object CardEffects {
     fun formationScripts(grants: List<*>?): List<EffectScript> {
         val all: MutableList<EffectScript> = ArrayList()
         for (g in Formations.grants(grants)) {
-            val link = FORMATION[nameOf(g.sourceName)] ?: continue
+            val link = cards.formation[nameOf(g.sourceName)] ?: continue
             for (s in link.effects()) all.add(s.copy(id = Formations.grantedId(s.id, g)))
         }
         return all
@@ -335,7 +325,7 @@ object CardEffects {
     fun formationFrom(scriptId: String?): String? {
         if (scriptId == null || !scriptId.contains(Formations.VIA)) return null
         val base = scriptId.substringBefore(Formations.VIA)
-        for ((key, value) in FORMATION) {
+        for ((key, value) in cards.formation) {
             if (value.effects().any { it.id == base } || value.reactions().any { (it as? Replacement)?.id == base }) return key
         }
         return null
@@ -346,7 +336,7 @@ object CardEffects {
     fun of(card: CardSlot): List<EffectScript> {
         val all: MutableList<EffectScript> = ArrayList(of(card.cardName))
         for (resource in card.resources!!) {
-            if (resource.cardName != null) all.addAll(INHERITED.valueOr(nameOf(resource.cardName), frozenListOf()))
+            if (resource.cardName != null) all.addAll(cards.inherited.valueOr(nameOf(resource.cardName), frozenListOf()))
         }
         // Enlace: what the members of its formation that point to it give it
         if (!card.formationGrants.isNullOrEmpty()) all.addAll(formationScripts(card.formationGrants))
@@ -367,11 +357,11 @@ object CardEffects {
     fun byId(id: String): EffectScript? {
         if (id.contains(Formations.VIA)) {
             val base = id.substringBefore(Formations.VIA)
-            for (link in FORMATION.values) for (s in link.effects()) if (s.id == base) return s.copy(id = id)
+            for (link in cards.formation.values) for (s in link.effects()) if (s.id == base) return s.copy(id = id)
             return null
         }
-        for (scripts in BY_NAME.values) for (s in scripts) if (s.id == id) return s
-        for (scripts in INHERITED.values) for (s in scripts) if (s.id == id) return s
+        for (scripts in cards.byName.values) for (s in scripts) if (s.id == id) return s
+        for (scripts in cards.inherited.values) for (s in scripts) if (s.id == id) return s
         for (s in KEYWORDS.values) if (s.id == id) return s
         GrantedEffects.byId(id)?.let { return it }
         return if (id.startsWith("kw:agrupar-")) agrupar(id.substring("kw:agrupar-".length).toInt()) else null
@@ -458,51 +448,37 @@ object CardEffects {
         }
     }
 
-    private val REPLACEMENTS: MutableMap<String, List<Replacement>> = HashMap()
-
-    /** Replacements a card gives as a Recurso (inherited). */
-    private val INHERITED_REPLACEMENTS: MutableMap<String, List<Replacement>> = HashMap()
-
     /**
      * "cuando algún aliado [filtro] fuera a ser removido: en su lugar, puede invocar especialmente esta carta [reduciendo en N su coste
      * especial]", from the card's zone (the hand, the Tributos). Designer ruling 2026-10-31: it is a regular special summon, paying its cost and
      * with everything its Requerimiento asks; the ally that would be removed is its summoner (Removals.replacementOptions).
      */
-    /** What cards change in the rules themselves, by name: [CardTraits]. */
-    private val TRAITS: MutableMap<String, CardTraits> = HashMap()
-
-    /** Special summon Requerimientos programmed by hand, by name: [RequirementSpec]. */
-    private val REQUIREMENTS: MutableMap<String, RequirementSpec> = HashMap()
-
     /** The card's Requerimiento programmed by hand (its file's `requirement` section), or null: then it is read from the printed text. */
     @JvmStatic
     fun requirementOf(card: CardSlot?): RequirementSpec? {
         if (card?.cardName == null) return null
-        return REQUIREMENTS[nameOf(card.cardName)]
+        return cards.requirements[nameOf(card.cardName)]
     }
-
-    /** What cards do before an event, other than cost changes and replacements of a removal: [Reaction]. */
-    private val REACTIONS: MutableMap<String, List<Reaction>> = HashMap()
 
     /** Everything the card reacts with. */
     private fun reactionsOf(name: String): List<Reaction> {
         val all: MutableList<Reaction> = ArrayList(CostModifiers.of(name))
-        all.addAll(REPLACEMENTS.valueOr(name, frozenListOf()))
-        all.addAll(REACTIONS.valueOr(name, frozenListOf()))
+        all.addAll(cards.replacements.valueOr(name, frozenListOf()))
+        all.addAll(cards.reactions.valueOr(name, frozenListOf()))
         return all
     }
 
     /** The card's reaction of that kind, or null. */
     private inline fun <reified T : Reaction> reaction(card: CardSlot): T? {
         if (card.cardName == null) return null
-        return REACTIONS.valueOr(nameOf(card.cardName), frozenListOf())
+        return cards.reactions.valueOr(nameOf(card.cardName), frozenListOf())
             .firstOrNull { it is T } as T?
     }
 
     @JvmStatic
     fun traits(card: CardSlot): CardTraits {
         return if (card.cardName == null) CardTraits.NONE
-        else TRAITS.valueOr(nameOf(card.cardName), CardTraits.NONE)
+        else cards.traits.valueOr(nameOf(card.cardName), CardTraits.NONE)
     }
 
     @JvmRecord
@@ -586,14 +562,14 @@ object CardEffects {
     @JvmStatic
     fun replacementsOf(card: CardSlot): List<Replacement> {
         val all: MutableList<Replacement> = ArrayList()
-        if (card.cardName != null) all.addAll(REPLACEMENTS.valueOr(nameOf(card.cardName), frozenListOf()))
+        if (card.cardName != null) all.addAll(cards.replacements.valueOr(nameOf(card.cardName), frozenListOf()))
         for (resource in card.resources!!) {
             if (resource.cardName != null)
-                all.addAll(INHERITED_REPLACEMENTS.valueOr(nameOf(resource.cardName), frozenListOf()))
+                all.addAll(cards.inheritedReplacements.valueOr(nameOf(resource.cardName), frozenListOf()))
         }
         // Enlace: the replacements the members of its formation that point to it give it, each with the id of its grant
         for (g in Formations.grants(card.formationGrants)) {
-            val link = FORMATION[nameOf(g.sourceName)] ?: continue
+            val link = cards.formation[nameOf(g.sourceName)] ?: continue
             for (r in link.reactions()) if (r is Replacement) all.add(r.copy(id = Formations.grantedId(r.id, g)))
         }
         return all
@@ -604,7 +580,7 @@ object CardEffects {
     fun replacementGiver(card: CardSlot, replacement: Replacement?): CardSlot? {
         for (resource in card.resources!!) {
             if (resource.cardName != null &&
-                INHERITED_REPLACEMENTS.valueOr(nameOf(resource.cardName), frozenListOf()).contains(replacement)) return resource
+                cards.inheritedReplacements.valueOr(nameOf(resource.cardName), frozenListOf()).contains(replacement)) return resource
         }
         return null
     }
@@ -660,39 +636,5 @@ object CardEffects {
         val wanted = key(name)
         val alias = traits(card).alias
         return key(now) == wanted || (alias != null && key(alias) == wanted)
-    }
-
-    /** What the files say of a card, to the registries. */
-    private fun install(d: CardDefinition) {
-        val name = d.name
-        val other = NAME_BY_KEY.put(key(name), name!!)
-        check(other == null || other == name) { "La misma carta en dos archivos: \"$other\" y \"$name\"" }
-        if (!d.effects().isEmpty()) BY_NAME[name!!] = d.effects()
-        if (!d.inherited().isEmpty()) INHERITED[name!!] = d.inherited()
-        GrantedEffects.register(d.effects())
-        GrantedEffects.register(d.inherited())
-        if (!d.continuous().isEmpty()) CONTINUOUS[name!!] = d.continuous()
-        if (!d.inheritedContinuous().isEmpty()) INHERITED_CONTINUOUS[name!!] = d.inheritedContinuous()
-        if (d.traits != null) TRAITS[name!!] = d.traits
-        if (d.requirement != null) REQUIREMENTS[name!!] = d.requirement
-        val others: MutableList<Reaction> = ArrayList()
-        val replacements: MutableList<Replacement> = ArrayList()
-        for (r in d.reactions()) {
-            if (r is CostModifier) CostModifiers.register(name!!, r)
-            else if (r is Replacement) replacements.add(r)
-            else others.add(r)
-        }
-        if (!replacements.isEmpty()) REPLACEMENTS[name!!] = replacements
-        if (!others.isEmpty()) REACTIONS[name!!] = others
-        val inherited = d.inheritedReactions().map { it as Replacement }
-        if (!inherited.isEmpty()) INHERITED_REPLACEMENTS[name!!] = inherited
-        if (d.formation != null) {
-            FORMATION[name!!] = d.formation
-            GrantedEffects.register(d.formation.effects())
-        }
-    }
-
-    init {
-        CardSources.cards().forEach(::install)
     }
 }
